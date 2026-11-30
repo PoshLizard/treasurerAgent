@@ -185,6 +185,11 @@ flowchart LR
   - [ ] LangSmith tracing
 - [ ] **Phase 5: Human in the loop.** Telegram bot for sending receipt photos and answering the agent's questions; runs pause and resume across conversations.
 - [ ] **Phase 6: Student Central forms.** A local Playwright worker fills forms from approved jobs.
+  - [x] Request a check for up to 5 saved receipts in the web app, with Gemini writing the item list and duplicate requests refused
+  - [x] Laptop worker that fills the Request for Check Form in Edge, uploads the receipt photos and stops at the review page for me to submit
+  - [x] Each request linked to its Student Central submission, with its status (Pending, Approved, Denied) copied back every 10 minutes
+  - [x] Worker keeps going through backend outages and a closed Edge window, and requests a crashed worker left behind are marked failed
+  - [ ] Event questions in the web app (the worker answers "No" for now)
 - [ ] **Phase 7: Evaluate and harden.** Accuracy evaluations, cost and rate limits, and real user accounts if other officers use the app.
 
 ## Development workflow

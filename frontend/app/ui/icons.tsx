@@ -30,6 +30,10 @@ export function ArchiveIcon() {
   return <Icon><path d="M3 4h18v5H3zM5 9v11h14V9M10 13h4" /></Icon>;
 }
 
+export function CheckIcon() {
+  return <Icon><path d="M3 6h18v12H3zM7 14h4M15 10h2" /></Icon>;
+}
+
 export function UploadIcon() {
   return <Icon className="size-7"><path d="M12 15V4M7 9l5-5 5 5M4 20h16" /></Icon>;
 }

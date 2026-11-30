@@ -3,7 +3,10 @@ import { formatDate, formatMoney, STATUS_LABELS, type LineItem, type Receipt } f
 // No hooks, so both the upload page (client) and the saved receipt page (server) can render it
 
 export function StatusBadge({ status }: { status: string }) {
-  const color = status === "approved" ? "border-ok text-ok" : "border-warn text-warn";
+  // Lowercased, because Student Central's statuses are capitalized ("Approved", "Denied")
+  const key = status.toLowerCase();
+  const color = key === "approved" || key === "ready" ? "border-ok text-ok"
+    : key === "failed" || key === "denied" ? "border-error text-error" : "border-warn text-warn";
   return (
     <span className={`inline-block border px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider ${color}`}>
       {STATUS_LABELS[status] ?? status}

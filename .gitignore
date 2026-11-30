@@ -16,3 +16,6 @@ __pycache__/
 
 # Real receipts hold personal data and this repo is public
 evals/receipts/
+
+# Page snapshots from the Playwright MCP browser, taken of Student Central while signed in
+.playwright-mcp/

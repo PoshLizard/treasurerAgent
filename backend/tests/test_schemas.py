@@ -4,7 +4,7 @@ from uuid import uuid4
 
 import pytest
 
-from schemas import Receipt, ReceiptResult
+from schemas import CheckRequestCreate, Receipt, ReceiptResult
 
 
 def receipt(**overrides) -> Receipt:
@@ -55,3 +55,30 @@ def test_money_leaves_the_api_as_exact_strings():
     data = ReceiptResult(id=uuid4(), receipt=receipt(), issues=[]).model_dump(mode="json")
     assert data["receipt"]["total"] == "1.25"
     assert data["receipt"]["items"][0]["line_total"] == "1.25"
+
+
+# Check requests
+
+def check_request(**overrides):
+    values = {"receipt_ids": [uuid4()], "purpose": "Supplies for our end of year banquet", "balance": "3684.54"}
+    return CheckRequestCreate(**(values | overrides))
+
+
+def test_a_check_request_covers_one_to_five_receipts():
+    # Student Central's form has five receipt slots
+    assert len(check_request(receipt_ids=[uuid4() for _ in range(5)]).receipt_ids) == 5
+    for count in (0, 6):
+        with pytest.raises(ValueError):
+            check_request(receipt_ids=[uuid4() for _ in range(count)])
+
+
+def test_a_receipt_cannot_be_listed_twice_in_one_request():
+    receipt_id = uuid4()
+    with pytest.raises(ValueError, match="once"):
+        check_request(receipt_ids=[receipt_id, receipt_id])
+
+
+def test_a_check_request_needs_a_purpose():
+    assert check_request(purpose="  Banquet supplies ").purpose == "Banquet supplies"
+    with pytest.raises(ValueError):
+        check_request(purpose="   ")

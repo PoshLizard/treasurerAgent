@@ -35,4 +35,24 @@ export const formatMoney = (amount: string | null) => (amount === null ? "Not sh
 const dates = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
 export const formatDate = (isoDate: string | null) => (isoDate === null ? "Unknown date" : dates.format(new Date(isoDate)));
 
-export const STATUS_LABELS: Record<string, string> = { needs_review: "Needs review", approved: "Approved" };
+export type CheckRequest = {
+  id: string;
+  receipt_ids: string[];
+  purchased: string;
+  purpose: string;
+  balance: string;
+  total: string;
+  status: string;
+  error: string | null;
+  // Where it is in Student Central: the draft's Guid, its id on the Submissions page, and the status there
+  submission_guid: string | null;
+  submission_id: string | null;
+  submission_status: string | null;
+  created_at: string;
+};
+
+// Receipt statuses, then check request statuses
+export const STATUS_LABELS: Record<string, string> = {
+  needs_review: "Needs review", approved: "Approved",
+  queued: "Waiting for worker", filling: "Filling form", ready: "Ready to submit", failed: "Failed",
+};

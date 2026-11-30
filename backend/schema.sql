@@ -27,7 +27,34 @@ create table if not exists line_items (
     unique (receipt_id, position)
 );
 
+-- One Request for Check Form submission. queued (made in the web app) -> filling (the laptop worker
+-- claimed it) -> ready (filled up to Student Central's review page, waiting for the treasurer to submit)
+-- or failed (error says why)
+create table if not exists check_requests (
+    id uuid primary key default gen_random_uuid(),
+    -- shortcut: an array has no foreign key, so deleting a receipt leaves its id here; use a join table
+    -- if receipts in a check request ever need protecting from deletion
+    receipt_ids uuid[] not null,
+    purchased text not null,
+    purpose text not null,
+    balance numeric not null,
+    total numeric not null,
+    status text not null default 'queued' check (status in ('queued', 'filling', 'ready', 'failed')),
+    error text,
+    created_at timestamptz not null default now()
+);
+
+-- Added after the table above, so a table made by an earlier version of this file gets them too
+alter table check_requests
+    add column if not exists claimed_at timestamptz,
+    -- The submission in Student Central: its Guid while it's a draft (the review page, with Submit),
+    -- the id its Submissions page lists it under, and the status shown there (Pending, Approved, Denied...)
+    add column if not exists submission_guid uuid,
+    add column if not exists submission_id uuid,
+    add column if not exists submission_status text;
+
 -- With no policies, row level security blocks everything arriving through Supabase's public APIs.
 -- The backend connects as the table owner, which row level security doesn't apply to.
 alter table receipts enable row level security;
 alter table line_items enable row level security;
+alter table check_requests enable row level security;

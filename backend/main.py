@@ -2,11 +2,14 @@ from fastapi import FastAPI, HTTPException, Depends, Header, UploadFile
 from fastapi.responses import StreamingResponse
 from langchain_google_genai.chat_models import GoogleAPIError, GoogleRateLimitError
 from agent import run_agent, stream_agent
+from check_request_store import (claim_check_request, create_check_request, finish_check_request,
+                                 list_check_requests, requested_receipt_ids, update_submission_statuses)
 from receipt_checks import check_receipt
 from receipt_store import (delete_receipt, duplicate_issues, get_receipt, list_receipts, photo_url, save_receipt,
                            update_receipt)
-from receipts import extract_receipt
-from schemas import Answer, ChatRequest, PhotoLink, Receipt, ReceiptDetail, ReceiptResult, ReceiptSummary
+from receipts import describe_purchases, extract_receipt
+from schemas import (Answer, ChatRequest, CheckRequest, CheckRequestCreate, CheckRequestStatus, PhotoLink, Receipt,
+                     ReceiptDetail, ReceiptResult, ReceiptSummary, SubmissionStatus)
 from uuid import UUID
 import httpx
 import json
@@ -144,3 +147,64 @@ def get_photo_link(receipt_id: UUID) -> PhotoLink:
     if url is None:
         raise HTTPException(status_code=404, detail="Receipt not found.")
     return PhotoLink(url=url)
+
+@app.post("/check-requests", dependencies=[Depends(require_api_secret)])
+def request_check(request: CheckRequestCreate) -> CheckRequest:
+    try:
+        details = [get_receipt(receipt_id) for receipt_id in request.receipt_ids]
+        if None in details:
+            raise HTTPException(status_code=404, detail="Receipt not found.")
+        if any(detail.receipt.total is None for detail in details):
+            raise HTTPException(status_code=422, detail="Every receipt needs a total. Correct the receipt, then try again.")
+        # The form makes the treasurer confirm a receipt won't be reimbursed twice, so the app enforces it
+        if requested_receipt_ids(request.receipt_ids):
+            raise HTTPException(status_code=409, detail="A check was already requested for one of these receipts.")
+    except psycopg.Error:
+        raise HTTPException(status_code=503, detail="Couldn't load those receipts. Try again in a minute.")
+
+    try:
+        purchased = describe_purchases([detail.receipt for detail in details])
+    except MODEL_DOWN:
+        raise HTTPException(status_code=503, detail=MODEL_BUSY)
+    except GoogleRateLimitError:
+        raise HTTPException(status_code=503, detail=MODEL_LIMIT_REACHED)
+    if not purchased:
+        raise HTTPException(status_code=503, detail="Couldn't describe the items. Try again in a minute.")
+
+    try:
+        return create_check_request(request.receipt_ids, purchased, request.purpose, request.balance,
+                                    sum(detail.receipt.total for detail in details))
+    except psycopg.Error:
+        raise HTTPException(status_code=503, detail="Couldn't save the check request. Try again in a minute.")
+
+@app.get("/check-requests", dependencies=[Depends(require_api_secret)])
+def get_check_requests() -> list[CheckRequest]:
+    try:
+        return list_check_requests()
+    except psycopg.Error:
+        raise HTTPException(status_code=503, detail="Couldn't load check requests. Try again in a minute.")
+
+# For the form-filling worker on the treasurer's laptop. Null when nothing is queued
+@app.post("/check-requests/claim", dependencies=[Depends(require_api_secret)])
+def claim_next_check_request() -> CheckRequest | None:
+    try:
+        return claim_check_request()
+    except psycopg.Error:
+        raise HTTPException(status_code=503, detail="Couldn't load check requests. Try again in a minute.")
+
+@app.put("/check-requests/{check_request_id}/status", status_code=204, dependencies=[Depends(require_api_secret)])
+def report_check_request(check_request_id: UUID, report: CheckRequestStatus) -> None:
+    try:
+        finished = finish_check_request(check_request_id, report)
+    except psycopg.Error:
+        raise HTTPException(status_code=503, detail="Couldn't save the result. Try again in a minute.")
+    if not finished:
+        raise HTTPException(status_code=404, detail="No check request with that id is being filled.")
+
+# Never confused with the route above: that one has an id segment before /status
+@app.put("/check-requests/submission-statuses", status_code=204, dependencies=[Depends(require_api_secret)])
+def copy_submission_statuses(statuses: list[SubmissionStatus]) -> None:
+    try:
+        update_submission_statuses(statuses)
+    except psycopg.Error:
+        raise HTTPException(status_code=503, detail="Couldn't save the statuses. Try again in a minute.")

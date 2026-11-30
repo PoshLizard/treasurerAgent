@@ -1,9 +1,10 @@
 import re
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, StringConstraints, field_validator
 
 # A tax flag printed after a price: "1.25N" at Dollar Tree, "3.00 T" elsewhere
 TAX_FLAG = re.compile(r"\s*[A-Za-z]{1,2}$")
@@ -87,3 +88,44 @@ class ReceiptSummary(BaseModel):
     status: str
     issues: list[str]
     created_at: datetime
+
+class CheckRequestCreate(BaseModel):
+    # Student Central's Request for Check Form has five receipt slots
+    receipt_ids: list[UUID] = Field(min_length=1, max_length=5)
+    purpose: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+    balance: Decimal = Field(description="The checking account balance on the online ledger, which the form asks for")
+
+    @field_validator("receipt_ids")
+    @classmethod
+    def each_receipt_once(cls, receipt_ids):
+        if len(set(receipt_ids)) != len(receipt_ids):
+            raise ValueError("Each receipt can only be listed once.")
+        return receipt_ids
+
+class CheckRequest(BaseModel):
+    id: UUID
+    receipt_ids: list[UUID]
+    purchased: str
+    purpose: str
+    balance: Decimal
+    total: Decimal
+    status: str
+    error: str | None
+    # The submission in Student Central: its Guid while it's a draft (the review page, with Submit),
+    # the id its Submissions page lists it under, and the status shown there
+    submission_guid: UUID | None
+    submission_id: UUID | None
+    submission_status: str | None
+    created_at: datetime
+
+class CheckRequestStatus(BaseModel):
+    """What the form-filling worker reports. "ready" means it stopped at the review page for the treasurer to submit."""
+    status: Literal["ready", "failed"]
+    error: str | None = None
+    submission_guid: UUID | None = None
+    submission_id: UUID | None = None
+
+class SubmissionStatus(BaseModel):
+    """A submission's status on Student Central's Submissions page: In Progress, Pending, Approved or Denied"""
+    submission_id: UUID
+    status: str = Field(min_length=1, max_length=50)

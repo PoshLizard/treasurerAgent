@@ -1,12 +1,13 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArchiveIcon, ChatIcon, ReceiptIcon } from "./icons";
+import { ArchiveIcon, ChatIcon, CheckIcon, ReceiptIcon } from "./icons";
 
 const LINKS = [
   { href: "/", label: "Process receipt", Icon: ReceiptIcon },
   { href: "/ask", label: "Ask a question", Icon: ChatIcon },
   { href: "/receipts", label: "Saved receipts", Icon: ArchiveIcon },
+  { href: "/check-requests", label: "Check requests", Icon: CheckIcon },
 ];
 
 function isActive(href: string, pathname: string | null) {
@@ -16,7 +17,7 @@ function isActive(href: string, pathname: string | null) {
 // Takes the pathname as a prop so the layout can render it without one while the real pathname loads
 export function NavLinks({ pathname }: { pathname: string | null }) {
   return (
-    <ul className="grid grid-cols-3 gap-1 md:flex md:flex-col">
+    <ul className="grid grid-cols-4 gap-1 md:flex md:flex-col">
       {LINKS.map(({ href, label, Icon }) => {
         const active = isActive(href, pathname);
         return (
