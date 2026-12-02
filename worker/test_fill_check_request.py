@@ -3,12 +3,11 @@ it's checked by watching a real run, not here."""
 import os
 
 # Fake settings before the import, which reads them. load_dotenv() never overrides a set variable
-os.environ.update({"BACKEND_URL": "http://127.0.0.1:1", "API_SECRET": "test-api-secret",
-                   "CHECK_PAYEE": "Test Payee", "CHECK_MAILING_ADDRESS": "1 Test St, Newark, DE 19716"})
+os.environ.update({"BACKEND_URL": "http://127.0.0.1:1", "API_SECRET": "test-api-secret"})
 
 import pytest
 
-from fill_check_request import MAX_PHOTO_BYTES, parse_submissions, photo_file
+from fill_check_request import MAX_PHOTO_BYTES, check_details, filled_entry, parse_submissions, photo_file
 
 
 def test_a_jpeg_photo_becomes_a_numbered_upload():
@@ -24,6 +23,21 @@ def test_photo_types_student_central_rejects_are_caught_first(mime_type):
 def test_a_photo_over_student_centrals_size_limit_is_caught_first():
     with pytest.raises(ValueError, match="4 MB"):
         photo_file(1, "image/png", b"x" * MAX_PHOTO_BYTES)
+
+
+DETAILS = {"organization": "Asian & Pacific Islander Student Association", "payee": "Test Payee",
+           "mailing_address": "1 Test St, Newark, DE 19716"}
+
+
+def test_check_details_come_from_the_request():
+    assert check_details({"id": "1", "total": "3.50"} | DETAILS) == DETAILS
+
+
+@pytest.mark.parametrize("missing", [None, ""])
+def test_a_request_made_before_check_details_were_saved_is_refused(missing):
+    # Caught before a draft is started, so no half-filled form is left in Student Central
+    with pytest.raises(ValueError, match="Check details"):
+        check_details(DETAILS | {"payee": missing})
 
 
 # Rows copied from Student Central's Submissions page on 2026-11-29
@@ -50,3 +64,27 @@ def test_rows_without_a_submission_link_are_skipped():
     # The header row, for one
     assert [row["status"] for row in parse_submissions(page_of(DRAFT_ROW, SUBMITTED_ROW))] == ["In Progress", "Pending"]
     assert parse_submissions(page_of()) == []
+
+
+def test_a_field_that_reads_back_as_entered_matches():
+    assert filled_entry("Request for Reimbursement", "Purpose", "Banquet  supplies\n", "Banquet supplies") == {
+        "section": "Request for Reimbursement", "label": "Purpose", "value": "Banquet supplies",
+        "expected": "Banquet  supplies\n", "ok": True}  # spacing the form tidies up isn't a difference
+
+
+def test_a_field_that_reads_back_differently_is_flagged():
+    assert filled_entry("Request for Reimbursement", "Purpose", "Banquet supplies", "Banquet")["ok"] is False
+
+
+def test_a_field_that_could_not_be_read_back_is_flagged():
+    entry = filled_entry("Organization", "Organization", "APISA", None)
+    assert (entry["value"], entry["ok"]) == (None, False)
+
+
+@pytest.mark.parametrize("value, ok", [("14.75", True), ("$14.75", True), ("1,014.75", False), ("14.7", False), ("", False)])
+def test_amounts_are_compared_as_money(value, ok):
+    assert filled_entry("Request for Reimbursement", "Total", "14.75", value, money=True)["ok"] is ok
+
+
+def test_an_amount_with_a_thousands_separator_matches():
+    assert filled_entry("Request for Reimbursement", "Balance", "3684.54", "3,684.54", money=True)["ok"] is True

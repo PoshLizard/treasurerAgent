@@ -24,15 +24,15 @@ export default async function SavedReceiptsPage() {
           <Link href="/" className={buttonClass}>Process a receipt</Link>
         </Notice>
       ) : (
-        <ul className="border border-ink bg-panel">
+        <ul className="border border-line bg-surface">
           {receipts.map((receipt) => (
             <li key={receipt.id} className="border-b border-line last:border-b-0">
               <Link
                 href={`/receipts/${receipt.id}`}
-                className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-4 py-3 hover:bg-sand sm:px-5"
+                className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-4 py-3 hover:bg-raise sm:px-5"
               >
                 <span className="truncate font-medium">{receipt.merchant ?? "Unknown store"}</span>
-                <span className="font-mono tabular-nums">{formatMoney(receipt.total)}</span>
+                <span className="text-right font-mono text-lg font-medium tabular-nums">{formatMoney(receipt.total)}</span>
                 <span className="text-sm text-muted">
                   {formatDate(receipt.purchase_date)}
                   {receipt.issues.length > 0 && ` · ${receipt.issues.length} flagged`}

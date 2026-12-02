@@ -1,5 +1,6 @@
 "use client";
 import { createContext, useCallback, useContext, useRef, useState } from "react";
+import { CloseIcon } from "./icons";
 
 const TOAST_MS = 7000;
 
@@ -30,7 +31,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           <div
             key={toast.id}
             role="alert"
-            className="pointer-events-auto flex items-start gap-3 border-2 border-error bg-panel p-3 shadow-[4px_4px_0_0_var(--color-error)] motion-safe:animate-toast-in"
+            className="pointer-events-auto flex items-start gap-3 border border-error/60 bg-surface p-3 shadow-[0_16px_40px_-12px_rgb(0_0_0/0.8)] motion-safe:animate-toast-in"
           >
             <span className="mt-1.5 size-2.5 shrink-0 bg-error" aria-hidden="true" />
             <p className="flex-1 text-sm break-words">{toast.message}</p>
@@ -38,9 +39,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => dismiss(toast.id)}
               aria-label="Dismiss"
-              className="-m-1 px-2 text-lg leading-none text-muted hover:text-ink"
+              className="-m-1 p-1 text-muted hover:text-ink"
             >
-              ×
+              <CloseIcon />
             </button>
           </div>
         ))}

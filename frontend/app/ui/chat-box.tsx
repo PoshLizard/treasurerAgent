@@ -43,7 +43,7 @@ function Activity({ steps, thoughts, live }: { steps: string[]; thoughts: string
             <li key={index} className="flex items-start gap-2.5">
               <span
                 aria-hidden="true"
-                className={`mt-1.5 size-2 shrink-0 bg-ink ${live && index === steps.length - 1 ? "motion-safe:animate-blink" : ""}`}
+                className={`mt-1.5 size-2 shrink-0 ${live && index === steps.length - 1 ? "bg-accent motion-safe:animate-blink" : "bg-muted"}`}
               />
               <span className="break-all">{step}</span>
             </li>
@@ -137,7 +137,7 @@ export default function ChatBox() {
           type="text"
           aria-label="Question"
           placeholder="e.g. Restaurant fundraisers near campus"
-          className="min-w-0 flex-1 border border-ink bg-panel px-3 py-2 placeholder:text-muted"
+          className="min-w-0 flex-1 border border-line-strong bg-ground px-3 py-2"
           value={message}
           onChange={(e) => setMessage(e.target.value)}
         />
@@ -147,8 +147,8 @@ export default function ChatBox() {
       </form>
 
       {(loading || answer || hasActivity) && (
-        <article className="border border-ink bg-panel">
-          <p className="border-b border-ink px-4 py-3 text-sm font-medium sm:px-5">{question}</p>
+        <article className="border border-line bg-surface">
+          <p className="border-b border-line px-4 py-3 text-sm font-medium sm:px-5">{question}</p>
           <div className="space-y-4 p-4 sm:p-5">
             {loading && (
               <>

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { backendFetch } from "../../lib/backend";
 import type { ReceiptDetail } from "../../lib/receipts";
+import { ArrowLeftIcon } from "../../ui/icons";
 import Notice from "../../ui/notice";
 import ReceiptEditor from "../../ui/receipt-editor";
 import ReceiptPhoto from "../../ui/receipt-photo";
@@ -17,8 +18,8 @@ export default async function ReceiptPage({ params }: PageProps<"/receipts/[id]"
 
   return (
     <div className="mx-auto max-w-6xl">
-      <Link href="/receipts" className="text-sm text-muted underline underline-offset-4 hover:text-ink">
-        ← Saved receipts
+      <Link href="/receipts" className="group text-sm text-muted hover:text-ink">
+        <ArrowLeftIcon /> <span className="underline underline-offset-4 group-hover:no-underline">Saved receipts</span>
       </Link>
       {response.ok ? (
         <ReceiptView detail={await response.json()} />

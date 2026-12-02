@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { ReceiptResult } from "../lib/receipts";
-import { UploadIcon } from "./icons";
+import { ArrowRightIcon, UploadIcon } from "./icons";
 import { ScanLoader } from "./loaders";
 import ReceiptCard from "./receipt-card";
 import { useToast } from "./toast";
@@ -112,7 +112,7 @@ export default function ReceiptUpload() {
             if (file && !loading) uploadReceipt(file);
           }}
           className={`flex cursor-pointer flex-col items-center gap-2 border-2 border-dashed px-6 py-10 text-center peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink peer-disabled:cursor-not-allowed peer-disabled:opacity-50 ${
-            dragging ? "border-ink bg-sand" : "border-line-strong bg-panel hover:border-ink"
+            dragging ? "border-accent bg-accent/5" : "border-line-strong bg-surface hover:border-muted"
           }`}
         >
           <UploadIcon />
@@ -129,8 +129,8 @@ export default function ReceiptUpload() {
         <section>
           <div className="mb-3 flex items-center justify-between gap-4 text-sm">
             <p className="text-muted">Saved for review.</p>
-            <Link href={`/receipts/${result.id}`} className="font-medium underline underline-offset-4 hover:no-underline">
-              View with photo →
+            <Link href={`/receipts/${result.id}`} className="group font-medium">
+              <span className="underline underline-offset-4 group-hover:no-underline">View with photo</span> <ArrowRightIcon />
             </Link>
           </div>
           <ReceiptCard receipt={result.receipt} issues={result.issues} status="needs_review" />

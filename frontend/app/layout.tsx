@@ -27,10 +27,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} antialiased`}
     >
-      <body className="min-h-dvh bg-paper font-sans text-ink">
+      <body className="min-h-dvh bg-ground font-sans text-ink">
         <ToastProvider>
           <div className="flex min-h-dvh flex-col md:flex-row">
-            <aside className="border-b border-ink bg-sand md:sticky md:top-0 md:h-dvh md:w-60 md:shrink-0 md:border-b-0 md:border-r">
+            <aside className="border-b border-line bg-rail md:sticky md:top-0 md:h-dvh md:w-60 md:shrink-0 md:border-b-0 md:border-r">
               <div className="flex items-center gap-2.5 px-4 py-3 md:px-5 md:py-6">
                 <CubeIcon />
                 <span className="font-semibold tracking-tight">Treasurer Agent</span>

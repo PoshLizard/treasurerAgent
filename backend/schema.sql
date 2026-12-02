@@ -51,10 +51,28 @@ alter table check_requests
     -- the id its Submissions page lists it under, and the status shown there (Pending, Approved, Denied...)
     add column if not exists submission_guid uuid,
     add column if not exists submission_id uuid,
-    add column if not exists submission_status text;
+    add column if not exists submission_status text,
+    -- A copy of the check details when the request was made, so editing them later doesn't change it.
+    -- Null on requests made before check details were saved in the web app
+    add column if not exists organization text,
+    add column if not exists payee text,
+    add column if not exists mailing_address text,
+    -- What the worker read back from the form after filling it, field by field, and the receipts it uploaded
+    add column if not exists filled jsonb;
+
+-- What goes on every Request for Check Form, saved once on the Check requests page. A single row:
+-- id can only be true
+create table if not exists check_details (
+    id boolean primary key default true check (id),
+    organization text not null,
+    payee text not null,
+    mailing_address text not null,
+    updated_at timestamptz not null default now()
+);
 
 -- With no policies, row level security blocks everything arriving through Supabase's public APIs.
 -- The backend connects as the table owner, which row level security doesn't apply to.
 alter table receipts enable row level security;
 alter table line_items enable row level security;
 alter table check_requests enable row level security;
+alter table check_details enable row level security;

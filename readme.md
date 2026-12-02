@@ -189,6 +189,7 @@ flowchart LR
   - [x] Laptop worker that fills the Request for Check Form in Edge, uploads the receipt photos and stops at the review page for me to submit
   - [x] Each request linked to its Student Central submission, with its status (Pending, Approved, Denied) copied back every 10 minutes
   - [x] Worker keeps going through backend outages and a closed Edge window, and requests a crashed worker left behind are marked failed
+  - [x] Payee, mailing address and organization saved once in the web app and copied into each request, instead of kept in `.env` or the code
   - [ ] Event questions in the web app (the worker answers "No" for now)
 - [ ] **Phase 7: Evaluate and harden.** Accuracy evaluations, cost and rate limits, and real user accounts if other officers use the app.
 

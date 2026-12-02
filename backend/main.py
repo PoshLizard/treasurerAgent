@@ -2,14 +2,15 @@ from fastapi import FastAPI, HTTPException, Depends, Header, UploadFile
 from fastapi.responses import StreamingResponse
 from langchain_google_genai.chat_models import GoogleAPIError, GoogleRateLimitError
 from agent import run_agent, stream_agent
-from check_request_store import (claim_check_request, create_check_request, finish_check_request,
-                                 list_check_requests, requested_receipt_ids, update_submission_statuses)
+from check_request_store import (cancel_check_request, claim_check_request, create_check_request, finish_check_request,
+                                 get_check_details, list_check_requests, requested_receipt_ids, retry_check_request,
+                                 save_check_details, update_submission_statuses)
 from receipt_checks import check_receipt
 from receipt_store import (delete_receipt, duplicate_issues, get_receipt, list_receipts, photo_url, save_receipt,
                            update_receipt)
 from receipts import describe_purchases, extract_receipt
-from schemas import (Answer, ChatRequest, CheckRequest, CheckRequestCreate, CheckRequestStatus, PhotoLink, Receipt,
-                     ReceiptDetail, ReceiptResult, ReceiptSummary, SubmissionStatus)
+from schemas import (Answer, ChatRequest, CheckDetails, CheckRequest, CheckRequestCreate, CheckRequestStatus,
+                     PhotoLink, Receipt, ReceiptDetail, ReceiptResult, ReceiptSummary, SubmissionStatus)
 from uuid import UUID
 import httpx
 import json
@@ -151,6 +152,10 @@ def get_photo_link(receipt_id: UUID) -> PhotoLink:
 @app.post("/check-requests", dependencies=[Depends(require_api_secret)])
 def request_check(request: CheckRequestCreate) -> CheckRequest:
     try:
+        # Checked first, so a request that can't go out doesn't spend a model call describing the items
+        check_details = get_check_details()
+        if check_details is None:
+            raise HTTPException(status_code=422, detail="Save the check details (payee and mailing address) first.")
         details = [get_receipt(receipt_id) for receipt_id in request.receipt_ids]
         if None in details:
             raise HTTPException(status_code=404, detail="Receipt not found.")
@@ -173,9 +178,24 @@ def request_check(request: CheckRequestCreate) -> CheckRequest:
 
     try:
         return create_check_request(request.receipt_ids, purchased, request.purpose, request.balance,
-                                    sum(detail.receipt.total for detail in details))
+                                    sum(detail.receipt.total for detail in details), check_details)
     except psycopg.Error:
         raise HTTPException(status_code=503, detail="Couldn't save the check request. Try again in a minute.")
+
+# The payee, mailing address and organization, saved once instead of typed into every request. Null until saved
+@app.get("/check-details", dependencies=[Depends(require_api_secret)])
+def read_check_details() -> CheckDetails | None:
+    try:
+        return get_check_details()
+    except psycopg.Error:
+        raise HTTPException(status_code=503, detail="Couldn't load the check details. Try again in a minute.")
+
+@app.put("/check-details", dependencies=[Depends(require_api_secret)])
+def write_check_details(details: CheckDetails) -> CheckDetails:
+    try:
+        return save_check_details(details)
+    except psycopg.Error:
+        raise HTTPException(status_code=503, detail="Couldn't save the check details. Try again in a minute.")
 
 @app.get("/check-requests", dependencies=[Depends(require_api_secret)])
 def get_check_requests() -> list[CheckRequest]:
@@ -200,6 +220,32 @@ def report_check_request(check_request_id: UUID, report: CheckRequestStatus) -> 
         raise HTTPException(status_code=503, detail="Couldn't save the result. Try again in a minute.")
     if not finished:
         raise HTTPException(status_code=404, detail="No check request with that id is being filled.")
+
+# From the web app: stop a request before it's filled, for example one made with the wrong check details
+@app.post("/check-requests/{check_request_id}/cancel", dependencies=[Depends(require_api_secret)])
+def cancel_request(check_request_id: UUID) -> CheckRequest:
+    try:
+        cancelled = cancel_check_request(check_request_id)
+    except psycopg.Error:
+        raise HTTPException(status_code=503, detail="Couldn't cancel the check request. Try again in a minute.")
+    if cancelled is None:
+        raise HTTPException(status_code=409, detail="Only a request that's waiting or being filled can be cancelled.")
+    return cancelled
+
+# Sends a failed or cancelled request back to the worker with the check details saved now
+@app.post("/check-requests/{check_request_id}/retry", dependencies=[Depends(require_api_secret)])
+def retry_request(check_request_id: UUID) -> CheckRequest:
+    try:
+        details = get_check_details()
+        if details is None:
+            raise HTTPException(status_code=422, detail="Save the check details (payee and mailing address) first.")
+        retried = retry_check_request(check_request_id, details)
+    except psycopg.Error:
+        raise HTTPException(status_code=503, detail="Couldn't retry the check request. Try again in a minute.")
+    if retried is None:
+        raise HTTPException(status_code=409, detail="Only a failed or cancelled request can be retried, and not "
+                                                    "once one of its receipts is in another request.")
+    return retried
 
 # Never confused with the route above: that one has an id segment before /status
 @app.put("/check-requests/submission-statuses", status_code=204, dependencies=[Depends(require_api_secret)])

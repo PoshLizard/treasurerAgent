@@ -11,8 +11,8 @@ function Icon({ children, className = "size-[18px]" }: { children: React.ReactNo
 export function CubeIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className="size-6">
-      <path d="M12 2 21 7v10l-9 5-9-5V7z" fill="var(--color-panel)" stroke="currentColor" strokeWidth={1.75} />
-      <path d="M12 2 21 7l-9 5-9-5z" fill="currentColor" />
+      <path d="M12 2 21 7v10l-9 5-9-5V7z" fill="var(--color-surface)" stroke="currentColor" strokeWidth={1.75} />
+      <path d="M12 2 21 7l-9 5-9-5z" fill="var(--color-accent)" stroke="var(--color-accent)" strokeWidth={1.75} />
       <path d="M12 12v10" stroke="currentColor" strokeWidth={1.75} />
     </svg>
   );
@@ -32,6 +32,23 @@ export function ArchiveIcon() {
 
 export function CheckIcon() {
   return <Icon><path d="M3 6h18v12H3zM7 14h4M15 10h2" /></Icon>;
+}
+
+// Inline arrows sized to sit in a line of text
+export function ArrowLeftIcon() {
+  return <Icon className="inline size-3.5 align-[-2px]"><path d="M20 12H5M11 6l-6 6 6 6" /></Icon>;
+}
+
+export function ArrowRightIcon() {
+  return <Icon className="inline size-3.5 align-[-2px]"><path d="M4 12h15M13 6l6 6-6 6" /></Icon>;
+}
+
+export function ExternalIcon() {
+  return <Icon className="inline size-3.5 align-[-2px]"><path d="M7 17 17 7M9 7h8v8" /></Icon>;
+}
+
+export function CloseIcon() {
+  return <Icon className="size-4"><path d="M6 6l12 12M18 6 6 18" /></Icon>;
 }
 
 export function UploadIcon() {

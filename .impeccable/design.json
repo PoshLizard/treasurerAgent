@@ -1,0 +1,378 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T20:42:59.197977+00:00",
+  "title": "Design System: Treasurer Agent",
+  "extensions": {
+    "colorMeta": {
+      "ground": {
+        "role": "neutral",
+        "displayName": "Ground",
+        "canonical": "#0b0d0f",
+        "tonalRamp": [
+          "#23262a",
+          "#394047",
+          "#4e5965",
+          "#627383",
+          "#7c8c9d",
+          "#a4adb7",
+          "#cdd1d5",
+          "#f1f2f3"
+        ]
+      },
+      "rail": {
+        "role": "neutral",
+        "displayName": "Rail",
+        "canonical": "#0f1215",
+        "tonalRamp": [
+          "#23262a",
+          "#384047",
+          "#4d5965",
+          "#617385",
+          "#7a8c9e",
+          "#a3adb8",
+          "#ccd1d6",
+          "#f1f2f3"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface",
+        "canonical": "#14171b",
+        "tonalRamp": [
+          "#23262a",
+          "#393f46",
+          "#4e5864",
+          "#637083",
+          "#7c8a9c",
+          "#a4acb7",
+          "#cdd0d5",
+          "#f1f2f3"
+        ]
+      },
+      "raise": {
+        "role": "neutral",
+        "displayName": "Raise",
+        "canonical": "#1b1f24",
+        "tonalRamp": [
+          "#232629",
+          "#393f46",
+          "#4f5864",
+          "#637182",
+          "#7d8b9c",
+          "#a4acb7",
+          "#cdd1d5",
+          "#f1f2f3"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#e7e9ec",
+        "tonalRamp": [
+          "#242629",
+          "#3b3f45",
+          "#515862",
+          "#66707f",
+          "#808a99",
+          "#a6acb5",
+          "#ced0d4",
+          "#f2f2f3"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "canonical": "#8d949d",
+        "tonalRamp": [
+          "#252628",
+          "#3c3f43",
+          "#54595f",
+          "#6b727b",
+          "#848b94",
+          "#a9adb2",
+          "#cfd1d3",
+          "#f2f2f3"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#23282e",
+        "tonalRamp": [
+          "#232629",
+          "#3a3f46",
+          "#4f5863",
+          "#647181",
+          "#7e8b9b",
+          "#a5adb6",
+          "#cdd1d5",
+          "#f1f2f3"
+        ]
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Strong Hairline",
+        "canonical": "#353b43",
+        "tonalRamp": [
+          "#242629",
+          "#3b3f45",
+          "#515862",
+          "#66717f",
+          "#808a99",
+          "#a6acb5",
+          "#ced1d4",
+          "#f2f2f3"
+        ]
+      },
+      "ok": {
+        "role": "primary",
+        "displayName": "Trading Green",
+        "canonical": "#2fc387",
+        "tonalRamp": [
+          "#193429",
+          "#245b45",
+          "#2c8662",
+          "#31b57f",
+          "#4ace99",
+          "#86d5b5",
+          "#c0e2d4",
+          "#eff6f3"
+        ]
+      },
+      "warn": {
+        "role": "secondary",
+        "displayName": "Review Amber",
+        "canonical": "#e8b44c",
+        "tonalRamp": [
+          "#372c15",
+          "#624b1d",
+          "#926c21",
+          "#c68f1f",
+          "#e0a839",
+          "#dfbe7c",
+          "#e7d8bb",
+          "#f7f4ee"
+        ]
+      },
+      "error": {
+        "role": "tertiary",
+        "displayName": "Loss Red",
+        "canonical": "#f2565f",
+        "tonalRamp": [
+          "#391315",
+          "#661a1e",
+          "#981b22",
+          "#cf1621",
+          "#e9303a",
+          "#e4777d",
+          "#e9b9bc",
+          "#f7edee"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page title in the page header, one per page."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section headings and the uppercase merchant name on a receipt card."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default for forms, rows, descriptions and panels."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Uppercase table headers and small section labels inside an answer."
+      },
+      "chip": {
+        "displayName": "Chip",
+        "purpose": "Status chips only."
+      },
+      "figure-hero": {
+        "displayName": "Figure Hero",
+        "purpose": "Receipt total and check request total; 1.875rem from 640px on the receipt card."
+      },
+      "figure-row": {
+        "displayName": "Figure Row",
+        "purpose": "Totals on watchlist rows."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Line items, subtotals, picker totals, money inputs."
+      }
+    },
+    "shadows": [
+      {
+        "name": "toast-drop",
+        "value": "0 16px 40px -12px rgb(0 0 0 / 0.8)",
+        "purpose": "The only shadow: the error toast floating above the page."
+      }
+    ],
+    "motion": [
+      {
+        "name": "tick",
+        "value": "600ms cubic-bezier(0.16, 1, 0.3, 1); from opacity .4, translateY(3px)",
+        "purpose": "A total that just changed fades up into place, like a price update."
+      },
+      {
+        "name": "toast-in",
+        "value": "200ms cubic-bezier(0.16, 1, 0.3, 1); from opacity 0, translateY(8px)",
+        "purpose": "Toast entrance."
+      },
+      {
+        "name": "scan",
+        "value": "1.6s ease-in-out infinite alternate",
+        "purpose": "Green scan line sweeping the receipt loader."
+      },
+      {
+        "name": "blink",
+        "value": "1.2s ease-in-out infinite, opacity .25 to 1",
+        "purpose": "Live activity squares, staggered 0.2s."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one action color: green fill, ground text, square. Disabled turns grey.",
+      "html": "<button class=\"ds-btn-primary\">Request check</button> <button class=\"ds-btn-primary\" disabled>Request check</button>",
+      "css": ".ds-btn-primary { font-family: var(--font-geist-sans), Geist, ui-sans-serif, system-ui, sans-serif; display:inline-block; border:1px solid var(--color-ok,#2fc387); background:var(--color-ok,#2fc387); color:var(--color-ground,#0b0d0f); padding:8px 16px; font-size:14px; font-weight:600; border-radius:0; cursor:pointer; } .ds-btn-primary:hover { filter:brightness(1.1); } .ds-btn-primary:focus-visible { outline:2px solid var(--color-ink,#e7e9ec); outline-offset:2px; } .ds-btn-primary:disabled { cursor:not-allowed; border-color:var(--color-line,#23282e); background:var(--color-raise,#1b1f24); color:var(--color-muted,#8d949d); filter:none; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Transparent with a strong hairline; raise fill on hover.",
+      "html": "<button class=\"ds-btn-secondary\">Delete</button>",
+      "css": ".ds-btn-secondary { font-family: var(--font-geist-sans), Geist, ui-sans-serif, system-ui, sans-serif; display:inline-block; border:1px solid var(--color-line-strong,#353b43); background:transparent; color:var(--color-ink,#e7e9ec); padding:8px 16px; font-size:14px; font-weight:500; border-radius:0; cursor:pointer; } .ds-btn-secondary:hover { background:var(--color-raise,#1b1f24); } .ds-btn-secondary:focus-visible { outline:2px solid var(--color-ink,#e7e9ec); outline-offset:2px; } .ds-btn-secondary:disabled { opacity:.5; }"
+    },
+    {
+      "name": "Destructive Button",
+      "kind": "button",
+      "refersTo": "button-destructive",
+      "description": "Solid red, only to confirm a delete inside its red-tinted strip.",
+      "html": "<div class=\"ds-confirm\"><span>Delete this receipt and its photo?</span><button class=\"ds-btn-danger\">Delete</button></div>",
+      "css": ".ds-confirm { font-family: var(--font-geist-sans), Geist, ui-sans-serif, system-ui, sans-serif; display:flex; gap:12px; align-items:center; justify-content:space-between; border:1px solid color-mix(in oklab, var(--color-error,#f2565f) 60%, transparent); background:color-mix(in oklab, var(--color-error,#f2565f) 10%, transparent); color:var(--color-ink,#e7e9ec); padding:12px; font-size:14px; } .ds-btn-danger { font-family: var(--font-geist-sans), Geist, ui-sans-serif, system-ui, sans-serif; border:1px solid var(--color-error,#f2565f); background:var(--color-error,#f2565f); color:var(--color-ground,#0b0d0f); padding:8px 16px; font-size:14px; font-weight:600; border-radius:0; cursor:pointer; } .ds-btn-danger:hover { filter:brightness(1.1); } .ds-btn-danger:focus-visible { outline:2px solid var(--color-ink,#e7e9ec); outline-offset:2px; }"
+    },
+    {
+      "name": "Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Recessed into the panel: ground fill, strong hairline, square. Money inputs are mono.",
+      "html": "<label class=\"ds-field\">Current checking account balance<input class=\"ds-input ds-input-money\" placeholder=\"3684.54\"></label>",
+      "css": ".ds-field { font-family: var(--font-geist-sans), Geist, ui-sans-serif, system-ui, sans-serif; display:block; font-size:14px; font-weight:600; color:var(--color-ink,#e7e9ec); } .ds-input { font-family: var(--font-geist-sans), Geist, ui-sans-serif, system-ui, sans-serif; display:block; margin-top:4px; width:100%; box-sizing:border-box; border:1px solid var(--color-line-strong,#353b43); background:var(--color-ground,#0b0d0f); color:var(--color-ink,#e7e9ec); padding:6px 8px; font-size:14px; font-weight:400; border-radius:0; } .ds-input::placeholder { color:var(--color-muted,#8d949d); } .ds-input:focus-visible { outline:2px solid var(--color-ink,#e7e9ec); outline-offset:2px; } .ds-input-money { font-family: var(--font-geist-mono), \"Geist Mono\", ui-monospace, monospace; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Status Chip",
+      "kind": "chip",
+      "refersTo": "chip-ok",
+      "description": "Flat tinted chip like a price-change tag: green good, amber review, red bad.",
+      "html": "<span class=\"ds-chip ds-chip-ok\">Approved</span> <span class=\"ds-chip ds-chip-warn\">Needs review</span> <span class=\"ds-chip ds-chip-error\">Denied</span>",
+      "css": ".ds-chip { font-family: var(--font-geist-sans), Geist, ui-sans-serif, system-ui, sans-serif; display:inline-block; padding:2px 6px; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.05em; border-radius:0; } .ds-chip-ok { color:var(--color-ok,#2fc387); background:color-mix(in oklab, var(--color-ok,#2fc387) 15%, transparent); } .ds-chip-warn { color:var(--color-warn,#e8b44c); background:color-mix(in oklab, var(--color-warn,#e8b44c) 15%, transparent); } .ds-chip-error { color:var(--color-error,#f2565f); background:color-mix(in oklab, var(--color-error,#f2565f) 15%, transparent); }"
+    },
+    {
+      "name": "Watchlist Row",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Saved receipt row: name over date left, mono total over status chip right.",
+      "html": "<ul class=\"ds-list\"><li><a class=\"ds-row\" href=\"#\"><span class=\"ds-name\">Amazon</span><span class=\"ds-total\">$35.99</span><span class=\"ds-date\">Nov 9, 2026</span><span class=\"ds-chip ds-chip-ok\">Ready</span></a></li><li><a class=\"ds-row\" href=\"#\"><span class=\"ds-name\">Dollar Tree</span><span class=\"ds-total\">$14.75</span><span class=\"ds-date\">Sep 19, 2026</span><span class=\"ds-chip ds-chip-warn\">Needs review</span></a></li></ul>",
+      "css": ".ds-list { font-family: var(--font-geist-sans), Geist, ui-sans-serif, system-ui, sans-serif; list-style:none; margin:0; padding:0; border:1px solid var(--color-line,#23282e); background:var(--color-surface,#14171b); color:var(--color-ink,#e7e9ec); } .ds-list li + li { border-top:1px solid var(--color-line,#23282e); } .ds-row { display:grid; grid-template-columns:1fr auto; align-items:center; gap:4px 16px; padding:12px 20px; color:inherit; text-decoration:none; } .ds-row:hover { background:var(--color-raise,#1b1f24); } .ds-row:focus-visible { outline:2px solid var(--color-ink,#e7e9ec); outline-offset:2px; } .ds-name { font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .ds-total { font-family: var(--font-geist-mono), \"Geist Mono\", ui-monospace, monospace; font-variant-numeric: tabular-nums; text-align:right; font-size:18px; font-weight:500; } .ds-date { font-size:14px; color:var(--color-muted,#8d949d); } .ds-row .ds-chip { justify-self:end; display:inline-block; padding:2px 6px; font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.05em; } .ds-chip-ok { color:var(--color-ok,#2fc387); background:color-mix(in oklab, var(--color-ok,#2fc387) 15%, transparent); } .ds-chip-warn { color:var(--color-warn,#e8b44c); background:color-mix(in oklab, var(--color-warn,#e8b44c) 15%, transparent); }"
+    },
+    {
+      "name": "Order Ticket",
+      "kind": "custom",
+      "refersTo": "button-primary",
+      "description": "Check request footer: hero mono total, green once ready, beside the green Request check button.",
+      "html": "<div class=\"ds-ticket\"><p class=\"ds-ticket-label\">Check for<span class=\"ds-ticket-total\">$188.37</span></p><button class=\"ds-ticket-btn\">Request check</button></div>",
+      "css": ".ds-ticket { font-family: var(--font-geist-sans), Geist, ui-sans-serif, system-ui, sans-serif; display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:12px; border-top:1px solid var(--color-line,#23282e); padding-top:16px; background:var(--color-surface,#14171b); } .ds-ticket-label { margin:0; font-size:14px; color:var(--color-muted,#8d949d); } .ds-ticket-total { font-family: var(--font-geist-mono), \"Geist Mono\", ui-monospace, monospace; font-variant-numeric: tabular-nums; display:block; font-size:24px; font-weight:500; letter-spacing:-.025em; color:var(--color-ok,#2fc387); animation:ds-tick 600ms cubic-bezier(0.16,1,0.3,1); } @keyframes ds-tick { from { opacity:.4; transform:translateY(3px); } } @media (prefers-reduced-motion: reduce) { .ds-ticket-total { animation:none; } } .ds-ticket-btn { font-family: var(--font-geist-sans), Geist, ui-sans-serif, system-ui, sans-serif; border:1px solid var(--color-ok,#2fc387); background:var(--color-ok,#2fc387); color:var(--color-ground,#0b0d0f); padding:8px 16px; font-size:14px; font-weight:600; border-radius:0; cursor:pointer; } .ds-ticket-btn:hover { filter:brightness(1.1); } .ds-ticket-btn:focus-visible { outline:2px solid var(--color-ink,#e7e9ec); outline-offset:2px; }"
+    },
+    {
+      "name": "Navigation",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "Sidebar links; the current one gets raise fill, strong hairline and a green icon.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item\" href=\"#\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" width=\"18\" height=\"18\"><path d=\"M6 3h12v18l-3-2-3 2-3-2-3 2z\"/><path d=\"M9 8h6M9 12h6\"/></svg>Process receipt</a><a class=\"ds-nav-item is-active\" aria-current=\"page\" href=\"#\"><svg class=\"ds-nav-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"square\" stroke-linejoin=\"miter\" width=\"18\" height=\"18\"><path d=\"M4 7h16v12H4z\"/><path d=\"M8 12h8\"/></svg>Check requests</a></nav>",
+      "css": ".ds-nav { font-family: var(--font-geist-sans), Geist, ui-sans-serif, system-ui, sans-serif; display:flex; flex-direction:column; gap:4px; width:240px; padding:12px; background:var(--color-rail,#0f1215); } .ds-nav-item { display:flex; align-items:center; gap:10px; padding:8px 12px; border:1px solid transparent; color:var(--color-muted,#8d949d); font-size:14px; font-weight:500; text-decoration:none; } .ds-nav-item:hover { background:var(--color-raise,#1b1f24); color:var(--color-ink,#e7e9ec); } .ds-nav-item:focus-visible { outline:2px solid var(--color-ink,#e7e9ec); outline-offset:2px; } .ds-nav-item.is-active { background:var(--color-raise,#1b1f24); border-color:var(--color-line-strong,#353b43); color:var(--color-ink,#e7e9ec); } .ds-nav-item.is-active .ds-nav-icon { color:var(--color-ok,#2fc387); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Watchlist and the Order Ticket",
+    "overview": "The app reads like a brokerage app pointed at a student organization's money. Every row and card leads with its figure, set in tabular mono on the right where a stock's price would sit, and state is colored the way a market colors prices: green for passed, ready or approved, amber for needs review, red for failed or denied. The check request ends in an order ticket: a large mono total that turns green once the request is ready, beside a green button that sends it.\n\nThe ground is a near-black, slightly cool neutral. Panels sit one tonal step above it and are drawn by 1px hairlines, not shadows. Corners are square everywhere, icons use square caps and mitered joins, and nothing glows. The density is a working tool's: compact rows, small body text, a muted secondary voice that still clears contrast on every surface. It is always dark; there is no light theme.\n\nThe confirmed rejection is the generic dark dashboard: navy cards, a purple accent, glows, rounded tiles.",
+    "keyCharacteristics": [
+      "Always dark, near-black cool-neutral ground with tonal panels one step lighter.",
+      "Square corners on every element (0px radius), 1px hairlines for structure.",
+      "Geist for words, Geist Mono with tabular figures for every amount.",
+      "Green is the single action color and the \"good\" state; amber and red are reserved for review and failure.",
+      "Phone-first: the sidebar collapses to a top bar with a 4-up nav, and every panel works at 390px."
+    ],
+    "rules": [
+      {
+        "name": "The One Action Color Rule",
+        "body": "Green is the only color that means \"do this\". A new action gets the green primary button or the hairline secondary button, never a new hue.",
+        "section": "colors"
+      },
+      {
+        "name": "The Market Color Rule",
+        "body": "State uses exactly three colors with fixed meanings: green good, amber review, red bad. Never use amber or red decoratively, and never use green for a state that is not good.",
+        "section": "colors"
+      },
+      {
+        "name": "The Grey When Off Rule",
+        "body": "A disabled primary turns grey (raise fill, muted text, line border), not dimmed green, because a faded green still reads as live.",
+        "section": "colors"
+      },
+      {
+        "name": "The Every Amount Is Mono Rule",
+        "body": "Any dollar figure, anywhere, including inside an input, is Geist Mono with tabular numerals and right-aligned in its row.",
+        "section": "typography"
+      },
+      {
+        "name": "The Watchlist Row Rule",
+        "body": "A saved receipt or request row is a two-column grid: name over date on the left, mono total over its status chip on the right, the chip sitting where a price-change tag would.",
+        "section": "layout"
+      },
+      {
+        "name": "The Hairline Not Shadow Rule",
+        "body": "Surfaces are separated by tone and 1px lines. A shadow appears only on something that floats over content, which today is only the toast.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** set every amount in Geist Mono with tabular numerals, right-aligned.",
+      "**Do** put a row's total on the right with its status chip beneath it.",
+      "**Do** keep every corner square (0px), including new controls and markers.",
+      "**Do** separate surfaces with the ground, rail, surface, raise ladder and 1px hairlines.",
+      "**Do** use green for the primary action and good states only, amber for review, red for failure and destruction.",
+      "**Do** grey out a disabled primary button instead of dimming its green.",
+      "**Do** design at 390px first, then let the sidebar and side-by-side layouts arrive at 768px and 1024px.",
+      "**Do** guard every animation with reduced-motion."
+    ],
+    "donts": [
+      "**Don't** add a light theme or light surfaces.",
+      "**Don't** round corners, use pill shapes, or draw circular status dots.",
+      "**Don't** use navy cards, a purple accent, glows or rounded tiles.",
+      "**Don't** add shadows to panels or cards; only an overlay like the toast gets one.",
+      "**Don't** introduce a second action color or use state colors as decoration.",
+      "**Don't** set an amount in the proportional sans."
+    ]
+  }
+}

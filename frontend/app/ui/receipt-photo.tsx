@@ -7,7 +7,7 @@ export default function ReceiptPhoto({ receiptId, alt }: { receiptId: string; al
   const src = `/api/receipts/${receiptId}/photo`;
 
   return (
-    <figure className="border border-ink bg-panel lg:sticky lg:top-10">
+    <figure className="border border-line bg-surface lg:sticky lg:top-10">
       {failed ? (
         <p className="p-6 text-sm text-muted">
           Couldn&apos;t show the photo. Try reloading the page. HEIC photos only display in Safari.
@@ -17,7 +17,7 @@ export default function ReceiptPhoto({ receiptId, alt }: { receiptId: string; al
         // eslint-disable-next-line @next/next/no-img-element
         <img src={src} alt={alt} onError={() => setFailed(true)} className="mx-auto block max-h-[80dvh] w-auto" />
       )}
-      <figcaption className="flex justify-between border-t border-ink px-3 py-2 text-xs text-muted">
+      <figcaption className="flex justify-between border-t border-line px-3 py-2 text-xs text-muted">
         <span>Original photo</span>
         <a href={src} target="_blank" rel="noopener noreferrer" className="underline hover:text-ink">
           Open full size

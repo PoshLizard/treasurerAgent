@@ -89,6 +89,15 @@ class ReceiptSummary(BaseModel):
     issues: list[str]
     created_at: datetime
 
+# Typed into the web app, so trimmed and kept to a sensible length
+DetailText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
+
+class CheckDetails(BaseModel):
+    """What goes on every Request for Check Form, saved once in the web app instead of typed for each request"""
+    organization: DetailText = Field(description="The organization exactly as Student Central's organization list names it")
+    payee: DetailText = Field(description="Who the check is made out to")
+    mailing_address: DetailText = Field(description="The payee's full name and mailing address, as the form asks")
+
 class CheckRequestCreate(BaseModel):
     # Student Central's Request for Check Form has five receipt slots
     receipt_ids: list[UUID] = Field(min_length=1, max_length=5)
@@ -101,6 +110,14 @@ class CheckRequestCreate(BaseModel):
         if len(set(receipt_ids)) != len(receipt_ids):
             raise ValueError("Each receipt can only be listed once.")
         return receipt_ids
+
+class FilledField(BaseModel):
+    """One answer or upload on the Request for Check Form, as the worker read it back after filling it in."""
+    section: str = Field(max_length=100)       # the form's page, e.g. "Request for Reimbursement"
+    label: str = Field(max_length=200)
+    value: str | None = Field(default=None, max_length=5000)     # what the form holds; None if it couldn't be read
+    expected: str | None = Field(default=None, max_length=5000)  # what the worker meant to enter
+    ok: bool                                   # the two match (for an upload: Student Central recorded the file)
 
 class CheckRequest(BaseModel):
     id: UUID
@@ -116,6 +133,11 @@ class CheckRequest(BaseModel):
     submission_guid: UUID | None
     submission_id: UUID | None
     submission_status: str | None
+    # A copy of the check details when it was made. Null on requests made before they were saved in the app
+    organization: str | None
+    payee: str | None
+    mailing_address: str | None
+    filled: list[FilledField] | None = None
     created_at: datetime
 
 class CheckRequestStatus(BaseModel):
@@ -124,6 +146,8 @@ class CheckRequestStatus(BaseModel):
     error: str | None = None
     submission_guid: UUID | None = None
     submission_id: UUID | None = None
+    # Everything the worker entered, read back from the form, so the treasurer can check it before submitting
+    filled: list[FilledField] | None = Field(default=None, max_length=100)
 
 class SubmissionStatus(BaseModel):
     """A submission's status on Student Central's Submissions page: In Progress, Pending, Approved or Denied"""

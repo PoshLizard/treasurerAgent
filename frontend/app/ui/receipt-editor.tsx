@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { Receipt, ReceiptDetail } from "../lib/receipts";
 import { buttonClass } from "./notice";
+import { CloseIcon } from "./icons";
 import ReceiptCard from "./receipt-card";
 import { useToast } from "./toast";
 
@@ -39,8 +40,8 @@ function fromDraft(draft: Draft) {
   };
 }
 
-const inputClass = "w-full min-w-0 border border-line-strong bg-paper px-2 py-1.5 text-sm";
-const secondaryButtonClass = "inline-block border border-ink px-4 py-2 text-sm font-medium hover:bg-sand disabled:opacity-50";
+const inputClass = "w-full min-w-0 border border-line-strong bg-ground px-2 py-1.5 text-sm";
+const secondaryButtonClass = "inline-block border border-line-strong px-4 py-2 text-sm font-medium hover:bg-raise disabled:opacity-50";
 
 function Field({ label, className = "", ...input }: { label: string; className?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
@@ -115,12 +116,12 @@ export default function ReceiptEditor({ initial }: { initial: ReceiptDetail }) {
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-end gap-2">
           {confirmingDelete ? (
-            <div role="group" aria-label="Confirm delete" className="flex w-full flex-wrap items-center justify-between gap-2 border-2 border-error bg-panel p-3">
+            <div role="group" aria-label="Confirm delete" className="flex w-full flex-wrap items-center justify-between gap-2 border border-error/60 bg-error/10 p-3">
               <p className="text-sm">Delete this receipt and its photo? This can&apos;t be undone.</p>
               <div className="flex gap-2">
                 <button type="button" onClick={() => setConfirmingDelete(false)} className={secondaryButtonClass} disabled={busy}>Cancel</button>
                 <button type="button" onClick={remove} disabled={busy}
-                  className="border border-error bg-error px-4 py-2 text-sm font-medium text-panel hover:opacity-90 disabled:opacity-50">
+                  className="border border-error bg-error px-4 py-2 text-sm font-semibold text-ground hover:brightness-110 disabled:opacity-50">
                   {busy ? "Deleting..." : "Delete"}
                 </button>
               </div>
@@ -139,13 +140,13 @@ export default function ReceiptEditor({ initial }: { initial: ReceiptDetail }) {
 
   return (
     <form
-      className="border border-ink bg-panel"
+      className="border border-line bg-surface"
       onSubmit={(e) => {
         e.preventDefault();
         save();
       }}
     >
-      <div className="grid gap-3 border-b border-ink p-4 sm:grid-cols-[1fr_auto] sm:p-5">
+      <div className="grid gap-3 border-b border-line p-4 sm:grid-cols-[1fr_auto] sm:p-5">
         <Field label="Store" value={draft.merchant} onChange={(e) => setField("merchant", e.target.value)} />
         <Field label="Date" type="date" value={draft.purchase_date} onChange={(e) => setField("purchase_date", e.target.value)} />
       </div>
@@ -159,7 +160,7 @@ export default function ReceiptEditor({ initial }: { initial: ReceiptDetail }) {
               <button type="button" aria-label={`Remove item ${index + 1}`} title="Remove item"
                 onClick={() => setDraft((d) => d && { ...d, items: d.items.filter((_, i) => i !== index) })}
                 className="border border-line-strong px-3 py-1.5 text-sm text-muted hover:border-error hover:text-error">
-                ×
+                <CloseIcon />
               </button>
             </div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -178,14 +179,14 @@ export default function ReceiptEditor({ initial }: { initial: ReceiptDetail }) {
         </button>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 border-t border-ink p-4 sm:grid-cols-4 sm:p-5">
+      <div className="grid grid-cols-2 gap-3 border-t border-line p-4 sm:grid-cols-4 sm:p-5">
         {MONEY_FIELDS.map((field) => (
           <Field key={field} label={field[0].toUpperCase() + field.slice(1)} inputMode="decimal" value={draft[field]}
             onChange={(e) => setField(field, e.target.value)} />
         ))}
       </div>
 
-      <div className="flex justify-end gap-2 border-t border-ink p-4 sm:px-5">
+      <div className="flex justify-end gap-2 border-t border-line p-4 sm:px-5">
         <button type="button" onClick={() => setDraft(null)} className={secondaryButtonClass} disabled={busy}>Cancel</button>
         <button type="submit" className={buttonClass} disabled={busy}>{busy ? "Saving..." : "Save changes"}</button>
       </div>

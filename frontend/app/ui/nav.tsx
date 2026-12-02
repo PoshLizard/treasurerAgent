@@ -26,10 +26,10 @@ export function NavLinks({ pathname }: { pathname: string | null }) {
               href={href}
               aria-current={active ? "page" : undefined}
               className={`flex flex-col items-center gap-1 border px-2 py-2 text-center text-xs font-medium sm:flex-row sm:justify-center sm:gap-2.5 sm:text-sm md:justify-start md:px-3 md:text-left ${
-                active ? "border-ink bg-ink text-panel" : "border-transparent hover:border-ink"
+                active ? "border-line-strong bg-raise text-ink" : "border-transparent text-muted hover:bg-raise hover:text-ink"
               }`}
             >
-              <Icon />
+              <span className={active ? "text-accent" : undefined}><Icon /></span>
               {label}
             </Link>
           </li>

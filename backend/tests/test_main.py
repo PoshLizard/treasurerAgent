@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from langchain_google_genai.chat_models import GoogleAPIError, GoogleRateLimitError
 
 import main
-from schemas import Answer, CheckRequest, Receipt, ReceiptDetail, ReceiptSummary
+from schemas import Answer, CheckDetails, CheckRequest, Receipt, ReceiptDetail, ReceiptSummary
 
 client = TestClient(main.app)
 AUTH = {"X-API-Key": "test-api-secret"}
@@ -76,7 +76,8 @@ def test_health_needs_no_key():
     ("GET", f"/receipts/{uuid4()}/photo"), ("PUT", f"/receipts/{uuid4()}"), ("DELETE", f"/receipts/{uuid4()}"),
     ("POST", "/chat/stream"), ("POST", "/check-requests"), ("GET", "/check-requests"),
     ("POST", "/check-requests/claim"), ("PUT", f"/check-requests/{uuid4()}/status"),
-    ("PUT", "/check-requests/submission-statuses"),
+    ("PUT", "/check-requests/submission-statuses"), ("GET", "/check-details"), ("PUT", "/check-details"),
+    ("POST", f"/check-requests/{uuid4()}/cancel"), ("POST", f"/check-requests/{uuid4()}/retry"),
 ])
 @pytest.mark.parametrize("headers", [{}, {"X-API-Key": "wrong"}])
 def test_every_other_route_needs_the_api_key(method, path, headers):
@@ -371,13 +372,15 @@ CHECK_REQUEST_ID = uuid4()
 OTHER_RECEIPT_ID = uuid4()
 CHECK_REQUEST_BODY = {"receipt_ids": [str(RECEIPT_ID), str(OTHER_RECEIPT_ID)], "purpose": "Banquet supplies",
                       "balance": "3684.54"}
+DETAILS = CheckDetails(organization="Asian & Pacific Islander Student Association", payee="Test Payee",
+                       mailing_address="1 Test St, Newark, DE 19716")
 
 
 def check_request_of(**overrides):
     values = {"id": CHECK_REQUEST_ID, "receipt_ids": [RECEIPT_ID, OTHER_RECEIPT_ID], "purchased": "Candy: Ring Pop",
               "purpose": "Banquet supplies", "balance": "3684.54", "total": "3.50", "status": "queued", "error": None,
               "submission_guid": None, "submission_id": None, "submission_status": None,
-              "created_at": datetime(2026, 11, 29, tzinfo=timezone.utc)}
+              "created_at": datetime(2026, 11, 29, tzinfo=timezone.utc)} | DETAILS.model_dump()
     return CheckRequest(**(values | overrides))
 
 
@@ -387,11 +390,12 @@ def requests_made(monkeypatch):
     saved_requests = []
     receipts = {RECEIPT_ID: RECEIPT, OTHER_RECEIPT_ID: RECEIPT.model_copy(update={"total": RECEIPT.total + 1})}
 
-    def create_check_request(receipt_ids, purchased, purpose, balance, total):
+    def create_check_request(receipt_ids, purchased, purpose, balance, total, details):
         saved_requests.append({"receipt_ids": receipt_ids, "purchased": purchased, "purpose": purpose,
-                               "balance": balance, "total": total})
+                               "balance": balance, "total": total, "details": details})
         return check_request_of()
 
+    monkeypatch.setattr(main, "get_check_details", lambda: DETAILS)
     monkeypatch.setattr(main, "get_receipt", lambda receipt_id: detail_of(receipts[receipt_id], []) if receipt_id in receipts else None)
     monkeypatch.setattr(main, "requested_receipt_ids", lambda receipt_ids: [])
     monkeypatch.setattr(main, "describe_purchases", lambda receipts: "Candy: Ring Pop (x2)")
@@ -409,7 +413,19 @@ def test_check_request_saves_the_described_items_and_the_summed_total(requests_m
     assert response.status_code == 200
     assert response.json() == check_request_of().model_dump(mode="json")
     assert requests_made == [{"receipt_ids": [RECEIPT_ID, OTHER_RECEIPT_ID], "purchased": "Candy: Ring Pop (x2)",
-                              "purpose": "Banquet supplies", "balance": Decimal("3684.54"), "total": Decimal("3.50")}]
+                              "purpose": "Banquet supplies", "balance": Decimal("3684.54"), "total": Decimal("3.50"),
+                              "details": DETAILS}]
+
+
+def test_check_request_needs_the_check_details_saved_first(monkeypatch, requests_made):
+    described = []
+    monkeypatch.setattr(main, "get_check_details", lambda: None)
+    monkeypatch.setattr(main, "describe_purchases", lambda receipts: described.append(receipts) or "Candy")
+    response = request_check()
+    assert response.status_code == 422
+    assert response.json()["detail"] == "Save the check details (payee and mailing address) first."
+    assert described == []  # refused before spending a model call
+    assert requests_made == []
 
 
 def test_check_request_for_a_missing_receipt_is_404(requests_made):
@@ -451,7 +467,7 @@ def test_an_empty_description_is_not_saved(monkeypatch, requests_made):
     assert requests_made == []
 
 
-@pytest.mark.parametrize("step", ["get_receipt", "create_check_request"])
+@pytest.mark.parametrize("step", ["get_check_details", "get_receipt", "create_check_request"])
 def test_check_request_when_the_database_is_down(monkeypatch, requests_made, step):
     monkeypatch.setattr(main, step, database_down)
     response = request_check()
@@ -536,3 +552,120 @@ def test_status_copy_when_the_database_is_down(monkeypatch):
     monkeypatch.setattr(main, "update_submission_statuses", database_down)
     response = client.put("/check-requests/submission-statuses", headers=AUTH, json=[])
     assert response.status_code == 503
+
+
+# Check details
+
+def test_check_details_not_saved_yet_are_null(monkeypatch):
+    monkeypatch.setattr(main, "get_check_details", lambda: None)
+    response = client.get("/check-details", headers=AUTH)
+    assert response.status_code == 200
+    assert response.json() is None
+
+
+def test_saved_check_details_are_returned(monkeypatch):
+    monkeypatch.setattr(main, "get_check_details", lambda: DETAILS)
+    response = client.get("/check-details", headers=AUTH)
+    assert response.json() == DETAILS.model_dump()
+
+
+def test_saving_check_details_trims_them(monkeypatch):
+    saved = []
+    monkeypatch.setattr(main, "save_check_details", lambda details: saved.append(details) or details)
+    response = client.put("/check-details", headers=AUTH, json={
+        "organization": " Asian & Pacific Islander Student Association ", "payee": "Test Payee\n",
+        "mailing_address": "1 Test St, Newark, DE 19716"})
+    assert response.status_code == 200
+    assert saved == [DETAILS]
+    assert response.json() == DETAILS.model_dump()
+
+
+@pytest.mark.parametrize("field", ["organization", "payee", "mailing_address"])
+def test_check_details_cannot_be_blank(monkeypatch, field):
+    saved = []
+    monkeypatch.setattr(main, "save_check_details", lambda details: saved.append(details) or details)
+    response = client.put("/check-details", headers=AUTH, json=DETAILS.model_dump() | {field: "   "})
+    assert response.status_code == 422
+    assert saved == []
+
+
+@pytest.mark.parametrize("method, route, step", [("GET", "/check-details", "get_check_details"),
+                                                 ("PUT", "/check-details", "save_check_details")])
+def test_check_details_when_the_database_is_down(monkeypatch, method, route, step):
+    monkeypatch.setattr(main, step, database_down)
+    response = client.request(method, route, headers=AUTH, json=DETAILS.model_dump())
+    assert response.status_code == 503
+
+
+def test_cancel_a_check_request(monkeypatch):
+    monkeypatch.setattr(main, "cancel_check_request", lambda check_request_id: check_request_of(status="cancelled"))
+    response = client.post(f"/check-requests/{CHECK_REQUEST_ID}/cancel", headers=AUTH)
+    assert response.status_code == 200
+    assert response.json()["status"] == "cancelled"
+
+
+def test_cancelling_a_request_that_is_past_cancelling_is_409(monkeypatch):
+    monkeypatch.setattr(main, "cancel_check_request", lambda check_request_id: None)
+    response = client.post(f"/check-requests/{CHECK_REQUEST_ID}/cancel", headers=AUTH)
+    assert response.status_code == 409
+    assert "waiting or being filled" in response.json()["detail"]
+
+
+def test_retry_uses_the_check_details_saved_now(monkeypatch):
+    retried = []
+    monkeypatch.setattr(main, "get_check_details", lambda: DETAILS)
+    monkeypatch.setattr(main, "retry_check_request",
+                        lambda check_request_id, details: retried.append((check_request_id, details)) or check_request_of())
+    response = client.post(f"/check-requests/{CHECK_REQUEST_ID}/retry", headers=AUTH)
+    assert response.status_code == 200
+    assert retried == [(CHECK_REQUEST_ID, DETAILS)]
+
+
+def test_retry_needs_the_check_details_saved(monkeypatch):
+    retry = Mock()
+    monkeypatch.setattr(main, "get_check_details", lambda: None)
+    monkeypatch.setattr(main, "retry_check_request", retry)
+    response = client.post(f"/check-requests/{CHECK_REQUEST_ID}/retry", headers=AUTH)
+    assert response.status_code == 422
+    retry.assert_not_called()
+
+
+def test_retrying_a_request_that_cannot_be_retried_is_409(monkeypatch):
+    monkeypatch.setattr(main, "get_check_details", lambda: DETAILS)
+    monkeypatch.setattr(main, "retry_check_request", lambda *args: None)
+    response = client.post(f"/check-requests/{CHECK_REQUEST_ID}/retry", headers=AUTH)
+    assert response.status_code == 409
+
+
+@pytest.mark.parametrize("path", ["cancel", "retry"])
+def test_cancel_and_retry_when_the_database_is_down(monkeypatch, path):
+    def down(*args):
+        raise psycopg.OperationalError("down")
+    monkeypatch.setattr(main, "get_check_details", lambda: DETAILS)
+    monkeypatch.setattr(main, "cancel_check_request", down)
+    monkeypatch.setattr(main, "retry_check_request", down)
+    response = client.post(f"/check-requests/{CHECK_REQUEST_ID}/{path}", headers=AUTH)
+    assert response.status_code == 503
+
+
+def test_worker_reports_what_it_read_back_from_the_form(monkeypatch):
+    finished = []
+    monkeypatch.setattr(main, "finish_check_request", lambda *args: finished.append(args) or True)
+    filled = [{"section": "Request for Reimbursement", "label": "Total", "value": "14.75", "expected": "14.75", "ok": True}]
+
+    response = client.put(f"/check-requests/{CHECK_REQUEST_ID}/status", headers=AUTH,
+                          json={"status": "ready", "filled": filled})
+
+    assert response.status_code == 204
+    [(_, report)] = finished
+    assert [field.model_dump() for field in report.filled] == filled
+
+
+def test_the_filled_list_is_capped(monkeypatch):
+    finish = Mock()
+    monkeypatch.setattr(main, "finish_check_request", finish)
+    field = {"section": "s", "label": "l", "value": "v", "expected": "v", "ok": True}
+    response = client.put(f"/check-requests/{CHECK_REQUEST_ID}/status", headers=AUTH,
+                          json={"status": "ready", "filled": [field] * 101})
+    assert response.status_code == 422
+    finish.assert_not_called()
