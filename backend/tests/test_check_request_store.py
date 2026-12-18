@@ -37,7 +37,7 @@ def test_receipts_already_in_a_check_request_are_found(db):
 
     sql, params = db.queries[0]
     assert "status <> 'failed'" in sql  # a request that failed to fill never reached Student Central
-    assert "'Denied'" in sql  # Student Central refused it, so the receipt can be requested again
+    assert "not in ('Denied', 'Deleted')" in sql  # refused, or the draft was deleted: request it again
     assert params == (RECEIPT_IDS,)
 
 
@@ -60,6 +60,7 @@ def test_list_returns_check_requests_newest_first(db):
 
     assert listed.receipt_ids == RECEIPT_IDS
     assert "order by created_at desc" in db.queries[0][0]
+    assert "where submission_status is distinct from 'Deleted'" in db.queries[0][0]  # deleted drafts are hidden
     assert db.params_of("from check_requests") == (MAX_LISTED_CHECK_REQUESTS,)
 
 
@@ -83,7 +84,7 @@ def test_claim_first_gives_up_on_requests_a_crashed_worker_left_behind(db):
     sql, params = db.queries[0]
     assert "set status = 'failed'" in sql
     assert "where status = 'filling' and claimed_at < now() - interval '30 minutes'" in sql
-    assert params == ("The worker stopped before it finished. Request the check again.",)
+    assert params == ("Filling the form stopped before it finished. Request the check again.",)
 
 
 def test_claim_with_nothing_queued_is_none(db):
@@ -117,3 +118,23 @@ def test_student_central_statuses_are_matched_by_submission_id(db):
     sql, params = db.queries[0]
     assert "set submission_status = %s where submission_id = %s" in sql
     assert params == [("Pending", first), ("Approved", second)]
+
+
+def test_drafts_missing_from_the_submissions_page_were_deleted(db):
+    listed = uuid4()
+
+    update_submission_statuses([SubmissionStatus(submission_id=listed, status="In Progress")])
+
+    sql, params = db.queries[1]
+    assert "set submission_status = 'Deleted'" in sql
+    # Only drafts can be deleted, so a submitted request that's missing is left alone
+    assert "(submission_status is null or submission_status = 'In Progress')" in sql
+    assert "not (submission_id = any(%s))" in sql
+    assert params == ([listed],)
+
+
+def test_an_empty_submissions_page_deletes_nothing(db):
+    # More likely a page that didn't parse than every draft deleted at once
+    update_submission_statuses([])
+
+    assert not any("'Deleted'" in sql for sql, _ in db.queries)

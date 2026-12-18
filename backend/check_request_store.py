@@ -8,7 +8,7 @@ from receipt_store import DATABASE_URL
 from schemas import CheckRequest, CheckRequestStatus, SubmissionStatus
 
 MAX_LISTED_CHECK_REQUESTS = 50
-# Longer than the worker's 10 minute wait for you to sign in, plus the time it takes to fill the form
+# Far longer than filling the form takes: the extension claims a request only once you're signed in
 STALE_CLAIM = "30 minutes"
 COLUMNS = ("id, receipt_ids, purchased, purpose, balance, total, status, error, submission_guid, submission_id, "
            "submission_status, created_at")
@@ -17,11 +17,13 @@ COLUMNS = ("id, receipt_ids, purchased, purpose, balance, total, status, error, 
 def requested_receipt_ids(receipt_ids: list[UUID]) -> list[UUID]:
     """Return the receipts already in a check request, so one purchase can't be reimbursed twice.
 
-    Requests that failed to fill or that Student Central denied don't count, so those receipts can be requested again."""
+    Requests that failed to fill, that Student Central denied, or whose draft was deleted there don't count,
+    so those receipts can be requested again."""
     with psycopg.connect(DATABASE_URL) as conn:
         rows = conn.execute(
             """select distinct receipt_id from check_requests, unnest(receipt_ids) as receipt_id
-               where status <> 'failed' and submission_status is distinct from 'Denied' and receipt_id = any(%s)""",
+               where status <> 'failed' and (submission_status is null or submission_status not in ('Denied', 'Deleted'))
+               and receipt_id = any(%s)""",
             (receipt_ids,),
         ).fetchall()
     return [row[0] for row in rows]
@@ -42,7 +44,8 @@ def create_check_request(receipt_ids: list[UUID], purchased: str, purpose: str, 
 def list_check_requests() -> list[CheckRequest]:
     with psycopg.connect(DATABASE_URL, row_factory=dict_row) as conn:
         rows = conn.execute(
-            f"select {COLUMNS} from check_requests order by created_at desc limit %s",
+            f"""select {COLUMNS} from check_requests where submission_status is distinct from 'Deleted'
+                order by created_at desc limit %s""",
             (MAX_LISTED_CHECK_REQUESTS,),
         ).fetchall()
     return [CheckRequest(**row) for row in rows]
@@ -55,7 +58,7 @@ def claim_check_request() -> CheckRequest | None:
         conn.execute(
             f"""update check_requests set status = 'failed', error = %s
                 where status = 'filling' and claimed_at < now() - interval '{STALE_CLAIM}'""",
-            ("The worker stopped before it finished. Request the check again.",),
+            ("Filling the form stopped before it finished. Request the check again.",),
         )
         row = conn.execute(
             f"""update check_requests set status = 'filling', claimed_at = now()
@@ -78,9 +81,20 @@ def finish_check_request(check_request_id: UUID, report: CheckRequestStatus) -> 
 
 
 def update_submission_statuses(statuses: list[SubmissionStatus]) -> None:
-    """Copy statuses from Student Central's Submissions page onto the check requests they belong to."""
+    """Copy statuses from Student Central's Submissions page onto the check requests they belong to.
+
+    A draft the page no longer lists was deleted there (only drafts can be), so it's marked Deleted. If it
+    shows up again, the next copy overwrites that."""
     with psycopg.connect(DATABASE_URL) as conn:
         conn.cursor().executemany(
             "update check_requests set submission_status = %s where submission_id = %s",
             [(status.status, status.submission_id) for status in statuses],
         )
+        # An empty page is more likely one that didn't parse than every draft deleted at once
+        if statuses:
+            conn.execute(
+                """update check_requests set submission_status = 'Deleted'
+                   where submission_id is not null and (submission_status is null or submission_status = 'In Progress')
+                   and not (submission_id = any(%s))""",
+                ([status.submission_id for status in statuses],),
+            )

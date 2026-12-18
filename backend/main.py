@@ -184,7 +184,7 @@ def get_check_requests() -> list[CheckRequest]:
     except psycopg.Error:
         raise HTTPException(status_code=503, detail="Couldn't load check requests. Try again in a minute.")
 
-# For the form-filling worker on the treasurer's laptop. Null when nothing is queued
+# For the form-filling browser extension. Null when nothing is queued
 @app.post("/check-requests/claim", dependencies=[Depends(require_api_secret)])
 def claim_next_check_request() -> CheckRequest | None:
     try:

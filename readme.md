@@ -66,8 +66,8 @@ flowchart LR
         Files[("File storage<br/>receipt images")]
     end
 
-    subgraph Laptop["My laptop"]
-        Worker["Playwright worker<br/>(logged-in browser)"]
+    subgraph Browser["My browser"]
+        Extension["Browser extension<br/>(my signed-in tab)"]
     end
 
     Gemini["Gemini API"]
@@ -80,14 +80,14 @@ flowchart LR
     API --> FC
     API --> DB
     API --> Files
-    Worker -- "polls for approved form jobs" --> API
-    Worker --> SC
+    Extension -- "claims queued check requests" --> API
+    Extension --> SC
 ```
 
 - **Agent:** one LangChain agent (which builds a LangGraph graph) using the tools below. One agent with well-described tools is easier to debug and evaluate than several cooperating agents.
 - **Backend:** FastAPI runs the agent, streams each step to the frontend with Server-Sent Events, and receives Telegram messages through a webhook.
 - **Data:** one PostgreSQL database holds expenses, receipt records, saved agent state (so a paused run can resume hours later), and policy embeddings (via pgvector).
-- **Form-filling worker:** runs on my laptop, not in the cloud. It checks the backend for approved form jobs, then uses a browser session I've already logged into. Because the worker makes all the connections itself, the laptop never has to accept connections from the internet.
+- **Form-filling extension:** runs in my own browser, not in the cloud. When I click "Fill in Student Central" in the web app, it opens a tab, takes the next queued check request from the backend, and fills the form in the session I signed into myself. Because the extension makes all the connections itself, nothing has to accept connections from the internet, and nothing has to keep running on my laptop.
 
 ### Agent tools
 
@@ -99,7 +99,7 @@ flowchart LR
 | `lookup_item_code` | Search the web to identify an unrecognized item code | No | Planned |
 | `ask_treasurer` | Message me on Telegram and wait for a reply | n/a | Planned |
 | `record_expense` | Save a validated expense | No | Planned |
-| `submit_form_job` | Queue a Student Central form for the worker | **Yes** | Planned |
+| `submit_form_job` | Queue a Student Central form for the browser extension | **Yes** | Planned |
 
 ## Design decisions
 
@@ -131,7 +131,7 @@ flowchart LR
 ### Planned
 
 17. **A person approves every submission.** The agent can prepare forms, but LangChain's human-in-the-loop middleware pauses before `submit_form_job`, and I make the final click on Student Central myself.
-18. **University credentials never touch the app.** Student Central uses single sign-on with multi-factor authentication. Instead of storing a password, the Playwright worker reuses a browser profile I logged into myself, and it only runs on my machine.
+18. **University credentials never touch the app.** Student Central uses single sign-on with multi-factor authentication, which a server can't pass with a stored password anyway. Instead, the browser extension fills the form inside the session I signed into myself. Its half that runs on Student Central's pages never sees the backend's API key, which stays in its background script and a gitignored config file.
 19. **Actions are logged.** Every agent run is traced in LangSmith, and every expense links back to its original receipt.
 20. **Personal data is minimized.** Receipt extraction already skips names and card numbers. Real receipts stay out of this public repo, and anything else sensitive is redacted with LangChain's PII middleware before it's stored or logged.
 
@@ -146,8 +146,8 @@ flowchart LR
 | Frontend | Next.js 16, React, TypeScript, Tailwind CSS | In use |
 | Hosting | Vercel (frontend), Render (backend) | In use |
 | Web research | Firecrawl | In use |
-| Testing | pytest, FastAPI `TestClient`, Playwright | In use |
-| Browser automation | Playwright (Python) for form filling | Installed, worker planned |
+| Testing | pytest, FastAPI `TestClient`, Playwright, Node's built-in test runner | In use |
+| Browser automation | Browser extension (Manifest V3) for form filling, which replaced a Playwright (Python) worker | In use |
 | Database and file storage | PostgreSQL and Storage (Supabase) | In use |
 | Vector search | pgvector | Planned |
 | Messaging | Telegram Bot API | Planned |
@@ -184,12 +184,13 @@ flowchart LR
   - [x] Stream each research step and the model's thinking to the Ask page
   - [ ] LangSmith tracing
 - [ ] **Phase 5: Human in the loop.** Telegram bot for sending receipt photos and answering the agent's questions; runs pause and resume across conversations.
-- [ ] **Phase 6: Student Central forms.** A local Playwright worker fills forms from approved jobs.
+- [ ] **Phase 6: Student Central forms.** Forms are filled in my own signed-in browser, and I press Submit.
   - [x] Request a check for up to 5 saved receipts in the web app, with Gemini writing the item list and duplicate requests refused
-  - [x] Laptop worker that fills the Request for Check Form in Edge, uploads the receipt photos and stops at the review page for me to submit
+  - [x] Browser extension that fills the Request for Check Form in my own signed-in tab, uploads the receipt photos and stops at the review page for me to submit. It replaced a Playwright worker that had to keep running on my laptop
   - [x] Each request linked to its Student Central submission, with its status (Pending, Approved, Denied) copied back every 10 minutes
-  - [x] Worker keeps going through backend outages and a closed Edge window, and requests a crashed worker left behind are marked failed
-  - [ ] Event questions in the web app (the worker answers "No" for now)
+  - [x] A draft deleted in Student Central disappears from the web app and frees its receipts to be requested again
+  - [x] Results are saved through backend outages, and a request left half-filled by a closed tab is marked failed after 30 minutes
+  - [ ] Event questions in the web app (the extension answers "No" for now)
 - [ ] **Phase 7: Evaluate and harden.** Accuracy evaluations, cost and rate limits, and real user accounts if other officers use the app.
 
 ## Development workflow
@@ -238,7 +239,13 @@ npm run dev
 
 Open http://localhost:3000 and log in with your `BASIC_AUTH_USER` and `BASIC_AUTH_PASSWORD`.
 
-**3. Tests and evaluations**
+**3. Browser extension** (for check requests)
+
+1. Copy `extension/config.example.js` to `extension/config.js` and fill it in: the backend's URL, the same `API_SECRET`, and the payee and mailing address the form asks for.
+2. In Edge open `edge://extensions` (in Chrome, `chrome://extensions`), turn on Developer mode, choose **Load unpacked**, and pick the `extension/` folder. After editing a file, press the extension's reload button.
+3. On the Check requests page, click **Fill in Student Central** next to a queued request. Sign in if Student Central asks, then watch the form fill. It stops on the review page for you to read and submit.
+
+**4. Tests and evaluations**
 
 ```bash
 python -m pip install -r backend/requirements-dev.txt
@@ -249,6 +256,8 @@ python evals/run_receipts.py evals/synthetic   # fake receipts, calls Gemini
 python evals/run_receipts.py                   # your labeled receipts in evals/receipts/
 cd frontend
 npm run test:e2e                          # browser smoke tests in Edge, desktop and phone width
+cd ../extension
+npm test                                  # the extension's parser and photo checks, with Node's test runner
 ```
 
 `evals/receipts/` is gitignored. Never commit real receipts: they hold personal data and this repo is public.
@@ -302,8 +311,12 @@ treasurerAgent/
 │   ├── e2e/                 # Playwright browser smoke tests
 │   ├── playwright.config.ts
 │   └── proxy.ts             # Basic Auth login check
-├── worker/
-│   └── requirements.txt     # Playwright for the planned form-filling worker (runs on my laptop)
+├── extension/
+│   ├── manifest.json        # Chrome/Edge extension: permissions and which pages it runs on
+│   ├── background.js        # talks to the backend with the API key: claim, photos, report, status sync
+│   ├── content.js           # fills Student Central's Request for Check Form, page by page
+│   ├── lib.js               # Submissions page parser and photo checks, tested by lib.test.js
+│   └── config.example.js    # copy to config.js (gitignored): backend URL, API secret, payee, address
 ├── evals/
 │   ├── run_receipts.py      # scores extraction against labeled receipts
 │   ├── synthetic/           # fake receipts that are safe to commit
@@ -312,8 +325,6 @@ treasurerAgent/
 ├── LEARNING.md              # build log
 └── readme.md
 ```
-
-`worker/` only pins its dependency so far. The form-filling worker itself is planned (Phase 6).
 
 ## Build log
 

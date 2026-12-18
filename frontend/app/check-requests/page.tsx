@@ -10,11 +10,17 @@ export const metadata: Metadata = { title: "Check requests" };
 
 const STUDENT_CENTRAL = "https://studentcentral.udel.edu";
 
-// Once submitted, Student Central's status (Pending, Approved, Denied) says more than the worker's
+// Once submitted, Student Central's status (Pending, Approved, Denied) says more than the extension's
 const isSubmitted = (request: CheckRequest) => Boolean(request.submission_status && request.submission_status !== "In Progress");
 
-// A draft opens on its review page, which has the Submit button. A submitted one opens read-only
+// A queued request opens a tab the browser extension fills. A draft opens on its review page, which
+// has the Submit button. A submitted one opens read-only
 function studentCentralLink(request: CheckRequest) {
+  if (request.status === "queued") {
+    // shortcut: the extension fills the oldest queued request, not necessarily this row; pass an id
+    // to /check-requests/claim if you ever queue several at once
+    return { href: `${STUDENT_CENTRAL}/submissions#treasurer-agent`, label: "Fill in Student Central" };
+  }
   if (!isSubmitted(request) && request.submission_guid) {
     return {
       href: `${STUDENT_CENTRAL}/submitter/form/review/${request.submission_guid}`,
@@ -46,7 +52,7 @@ export default async function CheckRequestsPage() {
     <div className="mx-auto max-w-3xl space-y-8">
       <PageHeader
         title="Check requests"
-        description="Pick receipts to be reimbursed. The worker on your laptop fills Student Central's Request for Check Form and stops at the review page for you to submit."
+        description="Pick receipts to be reimbursed. The Treasurer Agent browser extension fills Student Central's Request for Check Form in your browser and stops at the review page for you to submit."
       />
       <CheckRequestForm receipts={available} />
 

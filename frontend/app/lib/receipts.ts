@@ -54,5 +54,5 @@ export type CheckRequest = {
 // Receipt statuses, then check request statuses
 export const STATUS_LABELS: Record<string, string> = {
   needs_review: "Needs review", approved: "Approved",
-  queued: "Waiting for worker", filling: "Filling form", ready: "Ready to submit", failed: "Failed",
+  queued: "Waiting to be filled", filling: "Filling form", ready: "Ready to submit", failed: "Failed",
 };

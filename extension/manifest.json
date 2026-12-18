@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Treasurer Agent",
+  "version": "1.0",
+  "description": "Fills Student Central's Request for Check Form from check requests made in the Treasurer Agent web app.",
+  "permissions": ["storage", "alarms"],
+  "host_permissions": [
+    "https://studentcentral.udel.edu/*",
+    "https://*.onrender.com/*",
+    "http://127.0.0.1/*",
+    "https://*.supabase.co/*"
+  ],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "content_scripts": [{ "matches": ["https://studentcentral.udel.edu/*"], "js": ["content.js"] }]
+}
