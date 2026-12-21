@@ -2,10 +2,11 @@
 // stops on the review page, so a person always reads the form and presses Submit. It does nothing
 // in tabs the web app's "Fill in Student Central" link didn't open.
 
-// The web app's link ends with this. It's remembered in the tab's sessionStorage, which outlasts the
-// trip through UD sign-in and every page of the form
-const MARK = "#treasurer-agent";
+// The web app's link ends with this and the check request's id. Both are remembered in the tab's
+// sessionStorage, which outlasts the trip through UD sign-in and every page of the form
+const MARK = "#treasurer-agent=";
 const STATE = "treasurer-agent";
+const REQUEST = "treasurer-agent-request";
 const GUID = "treasurer-agent-guid";
 
 // "new" starts a fresh submission even when a draft is in progress, so no old answers or files carry over
@@ -199,7 +200,7 @@ async function finish(result, message) {
   show(`${message} Gave up saving the result. The web app marks the request failed after 30 minutes.`);
 }
 
-/** Take the next queued check request and open a new form for it, after you've signed in. */
+/** Take the check request you clicked and open a new form for it, after you've signed in. */
 async function start() {
   if (location.pathname === "/account/login") return; // this runs again when sign-in brings you back
   // Without following redirects, the Submissions page loads only if you're signed in
@@ -209,16 +210,18 @@ async function start() {
     return;
   }
   show("Getting the check request from the web app...");
+  const id = sessionStorage.getItem(REQUEST);
+  sessionStorage.removeItem(REQUEST);
   let request;
   try {
-    request = await ask("claim");
+    request = await ask("claim", { id });
   } catch (error) {
     sessionStorage.removeItem(STATE);
     return show(`Couldn't start: ${error.message}`);
   }
   if (!request) {
     sessionStorage.removeItem(STATE);
-    return show("No check request is waiting to be filled.");
+    return show("That check request isn't waiting to be filled anymore. Refresh the Check requests page to see where it is.");
   }
   sessionStorage.setItem(STATE, "filling");
   sessionStorage.removeItem(GUID);
@@ -256,8 +259,9 @@ async function main() {
     fetch("/submissions").then((response) => response.text()).then((html) => ask("sync", { html }))
       .catch((error) => console.warn(`Treasurer Agent couldn't sync statuses: ${error.message}`));
   }
-  if (location.hash === MARK) {
+  if (location.hash.startsWith(MARK)) {
     sessionStorage.setItem(STATE, "start");
+    sessionStorage.setItem(REQUEST, location.hash.slice(MARK.length));
     history.replaceState(null, "", location.pathname + location.search);
   }
   const state = sessionStorage.getItem(STATE);

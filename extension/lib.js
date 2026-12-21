@@ -32,3 +32,8 @@ export function parseSubmissions(html) {
   }
   return submissions;
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** True for a check request id. It comes from a link any page could make, and goes into a backend URL. */
+export const isCheckRequestId = (id) => typeof id === "string" && UUID.test(id);

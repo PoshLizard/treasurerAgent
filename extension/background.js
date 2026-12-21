@@ -1,7 +1,7 @@
 // The extension's half that talks to the web app. It holds the API secret, so content.js, which
 // runs inside Student Central's pages, only asks it for a few fixed things and never sees the key
 import { API_SECRET, BACKEND_URL, MAILING_ADDRESS, PAYEE } from "./config.js";
-import { checkPhoto, parseSubmissions } from "./lib.js";
+import { checkPhoto, isCheckRequestId, parseSubmissions } from "./lib.js";
 
 const SUBMISSIONS = "https://studentcentral.udel.edu/submissions";
 const SYNC_MINUTES = 10;
@@ -53,9 +53,12 @@ async function findSubmissionId(guid) {
 
 // What content.js can ask for. Each gets the id of the tab asking and the message
 const handlers = {
-  /** Take the next queued check request for this tab. Null if none is queued. */
-  async claim(tabId) {
-    const response = await backend("/check-requests/claim", { method: "POST" });
+  /** Take the check request you clicked, for this tab. Null if it isn't waiting to be filled anymore. */
+  async claim(tabId, { id }) {
+    if (!isCheckRequestId(id)) {
+      throw new Error("That link didn't come from the Check requests page. Click Fill in Student Central there.");
+    }
+    const response = await backend(`/check-requests/${id}/claim`, { method: "POST" });
     if (!response.ok) throw new Error(`The web app answered ${response.status}: ${await response.text()}`);
     const request = await response.json();
     if (!request) return null;

@@ -2,7 +2,7 @@
 // watching a real run, not here
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { checkPhoto, MAX_PHOTO_BYTES, parseSubmissions } from "./lib.js";
+import { checkPhoto, isCheckRequestId, MAX_PHOTO_BYTES, parseSubmissions } from "./lib.js";
 
 test("a JPEG photo becomes a numbered upload", () => {
   assert.equal(checkPhoto(2, "image/jpeg", 5), "receipt-2.jpeg");
@@ -40,4 +40,12 @@ test("rows without a submission link are skipped", () => {
   // The header row, for one
   assert.deepEqual(parseSubmissions(pageOf(DRAFT_ROW, SUBMITTED_ROW)).map((row) => row.status), ["In Progress", "Pending"]);
   assert.deepEqual(parseSubmissions(pageOf()), []);
+});
+
+test("only a check request id from the web app's link is used in a backend address", () => {
+  assert.ok(isCheckRequestId("0b6f1e2a-5c3d-4e8f-9a1b-2c3d4e5f6a7b"));
+  // Any page can link to Student Central with this fragment, so nothing else gets near the API key
+  for (const id of ["../receipts/0b6f1e2a-5c3d-4e8f-9a1b-2c3d4e5f6a7b", "", null, undefined]) {
+    assert.equal(isCheckRequestId(id), false, String(id));
+  }
 });

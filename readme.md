@@ -80,7 +80,7 @@ flowchart LR
     API --> FC
     API --> DB
     API --> Files
-    Extension -- "claims queued check requests" --> API
+    Extension -- "claims the check request you clicked" --> API
     Extension --> SC
 ```
 

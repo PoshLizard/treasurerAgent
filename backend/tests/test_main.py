@@ -75,7 +75,7 @@ def test_health_needs_no_key():
     ("POST", "/chat"), ("POST", "/receipts"), ("GET", "/receipts"), ("GET", f"/receipts/{uuid4()}"),
     ("GET", f"/receipts/{uuid4()}/photo"), ("PUT", f"/receipts/{uuid4()}"), ("DELETE", f"/receipts/{uuid4()}"),
     ("POST", "/chat/stream"), ("POST", "/check-requests"), ("GET", "/check-requests"),
-    ("POST", "/check-requests/claim"), ("PUT", f"/check-requests/{uuid4()}/status"),
+    ("POST", f"/check-requests/{uuid4()}/claim"), ("PUT", f"/check-requests/{uuid4()}/status"),
     ("PUT", "/check-requests/submission-statuses"),
 ])
 @pytest.mark.parametrize("headers", [{}, {"X-API-Key": "wrong"}])
@@ -151,6 +151,18 @@ def test_list_receipts(monkeypatch):
     monkeypatch.setattr(main, "list_receipts", lambda: [summary])
 
     response = client.get("/receipts", headers=AUTH)
+
+    assert response.status_code == 200
+    assert response.json() == [summary.model_dump(mode="json")]
+
+
+def test_list_only_receipts_a_check_can_still_be_requested_for(monkeypatch):
+    summary = ReceiptSummary(id=RECEIPT_ID, merchant="DOLLAR TREE", purchase_date="2024-09-19", total="1.25",
+                             status="needs_review", issues=[], created_at=datetime(2026, 11, 2, tzinfo=timezone.utc))
+    monkeypatch.setattr(main, "available_receipts", lambda: [summary])
+    monkeypatch.setattr(main, "list_receipts", Mock(side_effect=AssertionError("not this list")))
+
+    response = client.get("/receipts?available=true", headers=AUTH)
 
     assert response.status_code == 200
     assert response.json() == [summary.model_dump(mode="json")]
@@ -465,16 +477,19 @@ def test_list_check_requests(monkeypatch):
     assert response.json() == [check_request_of().model_dump(mode="json")]
 
 
-def test_worker_claims_the_next_check_request(monkeypatch):
-    monkeypatch.setattr(main, "claim_check_request", lambda: check_request_of(status="filling"))
-    response = client.post("/check-requests/claim", headers=AUTH)
+def test_extension_claims_the_check_request_you_clicked(monkeypatch):
+    claimed = []
+    monkeypatch.setattr(main, "claim_check_request",
+                        lambda check_request_id: claimed.append(check_request_id) or check_request_of(status="filling"))
+    response = client.post(f"/check-requests/{CHECK_REQUEST_ID}/claim", headers=AUTH)
     assert response.status_code == 200
     assert response.json()["status"] == "filling"
+    assert claimed == [CHECK_REQUEST_ID]
 
 
-def test_claim_with_nothing_queued_returns_null(monkeypatch):
-    monkeypatch.setattr(main, "claim_check_request", lambda: None)
-    response = client.post("/check-requests/claim", headers=AUTH)
+def test_claiming_a_request_that_is_not_queued_returns_null(monkeypatch):
+    monkeypatch.setattr(main, "claim_check_request", lambda check_request_id: None)
+    response = client.post(f"/check-requests/{CHECK_REQUEST_ID}/claim", headers=AUTH)
     assert response.status_code == 200
     assert response.json() is None
 

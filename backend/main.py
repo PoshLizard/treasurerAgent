@@ -2,8 +2,9 @@ from fastapi import FastAPI, HTTPException, Depends, Header, UploadFile
 from fastapi.responses import StreamingResponse
 from langchain_google_genai.chat_models import GoogleAPIError, GoogleRateLimitError
 from agent import run_agent, stream_agent
-from check_request_store import (claim_check_request, create_check_request, finish_check_request,
-                                 list_check_requests, requested_receipt_ids, update_submission_statuses)
+from check_request_store import (available_receipts, claim_check_request, create_check_request,
+                                 finish_check_request, list_check_requests, requested_receipt_ids,
+                                 update_submission_statuses)
 from receipt_checks import check_receipt
 from receipt_store import (delete_receipt, duplicate_issues, get_receipt, list_receipts, photo_url, save_receipt,
                            update_receipt)
@@ -100,9 +101,10 @@ def upload_receipt(image: UploadFile) -> ReceiptResult:
     return ReceiptResult(id=receipt_id, receipt=receipt, issues=issues)
 
 @app.get("/receipts", dependencies=[Depends(require_api_secret)])
-def get_receipts() -> list[ReceiptSummary]:
+def get_receipts(available: bool = False) -> list[ReceiptSummary]:
+    """The newest receipts, or with available, every one a check can still be requested for."""
     try:
-        return list_receipts()
+        return available_receipts() if available else list_receipts()
     except psycopg.Error:
         raise HTTPException(status_code=503, detail="Couldn't load saved receipts. Try again in a minute.")
 
@@ -184,11 +186,11 @@ def get_check_requests() -> list[CheckRequest]:
     except psycopg.Error:
         raise HTTPException(status_code=503, detail="Couldn't load check requests. Try again in a minute.")
 
-# For the form-filling browser extension. Null when nothing is queued
-@app.post("/check-requests/claim", dependencies=[Depends(require_api_secret)])
-def claim_next_check_request() -> CheckRequest | None:
+# For the form-filling browser extension. Null when that request isn't queued
+@app.post("/check-requests/{check_request_id}/claim", dependencies=[Depends(require_api_secret)])
+def claim_one_check_request(check_request_id: UUID) -> CheckRequest | None:
     try:
-        return claim_check_request()
+        return claim_check_request(check_request_id)
     except psycopg.Error:
         raise HTTPException(status_code=503, detail="Couldn't load check requests. Try again in a minute.")
 

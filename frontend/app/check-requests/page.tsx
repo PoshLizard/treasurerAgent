@@ -17,9 +17,7 @@ const isSubmitted = (request: CheckRequest) => Boolean(request.submission_status
 // has the Submit button. A submitted one opens read-only
 function studentCentralLink(request: CheckRequest) {
   if (request.status === "queued") {
-    // shortcut: the extension fills the oldest queued request, not necessarily this row; pass an id
-    // to /check-requests/claim if you ever queue several at once
-    return { href: `${STUDENT_CENTRAL}/submissions#treasurer-agent`, label: "Fill in Student Central" };
+    return { href: `${STUDENT_CENTRAL}/submissions#treasurer-agent=${request.id}`, label: "Fill in Student Central" };
   }
   if (!isSubmitted(request) && request.submission_guid) {
     return {
@@ -34,19 +32,15 @@ function studentCentralLink(request: CheckRequest) {
 }
 
 export default async function CheckRequestsPage() {
-  const [receiptsResponse, requestsResponse] = await Promise.all([backendFetch("/receipts"), backendFetch("/check-requests")]);
+  // Only receipts a check can still be requested for: the backend decides, so the rule lives in one place
+  const [receiptsResponse, requestsResponse] = await Promise.all([
+    backendFetch("/receipts?available=true"), backendFetch("/check-requests"),
+  ]);
   if (!receiptsResponse.ok || !requestsResponse.ok) {
     return <Notice title="Couldn't load check requests" message="Try again in a minute." />;
   }
-  const receipts: ReceiptSummary[] = await receiptsResponse.json();
+  const available: ReceiptSummary[] = await receiptsResponse.json();
   const requests: CheckRequest[] = await requestsResponse.json();
-
-  // The backend refuses these too. Hiding them keeps them from being picked at all. Failed and denied
-  // requests don't count, so their receipts can be requested again
-  const requested = new Set(requests
-    .filter((request) => request.status !== "failed" && request.submission_status !== "Denied")
-    .flatMap((request) => request.receipt_ids));
-  const available = receipts.filter((receipt) => receipt.total !== null && !requested.has(receipt.id));
 
   return (
     <div className="mx-auto max-w-3xl space-y-8">
